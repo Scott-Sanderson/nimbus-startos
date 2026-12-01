@@ -1,5 +1,9 @@
-import { readFile, writeFile } from 'node:fs/promises'
+import { readFile, rename, writeFile } from 'node:fs/promises'
 import { sdk } from './sdk'
+import type {
+  SystemResourceSnapshot,
+  ThrottleDiagnostics,
+} from './systemMonitor'
 
 export type LogIssueCategory =
   | 'db-disk'
@@ -11,12 +15,13 @@ export type LogIssueCategory =
   | 'other-error'
 
 export type LogHealthAssessment =
-  | { kind: 'clean' }
+  | { kind: 'clean'; minorWarnings15m: number }
   | {
       kind: 'warning' | 'failure'
       category: LogIssueCategory
       count: number
       latestLine: string
+      minorWarnings15m: number
     }
 
 export type PersistedLogSummary = {
@@ -24,6 +29,7 @@ export type PersistedLogSummary = {
   updatedAt: string
   linesScanned: number
   benignIgnored: number
+  minorWarnings15m: number
   windowMinutes: number
   status: 'clean' | 'warning' | 'failure'
   activeCategory: LogIssueCategory | null
@@ -33,6 +39,8 @@ export type PersistedLogSummary = {
     { recent: number; total: number; lastSeen: string | null }
   >
   recentLines: { time: string; category: LogIssueCategory; line: string }[]
+  throttle?: ThrottleDiagnostics
+  resources?: SystemResourceSnapshot
 }
 
 const WINDOW_15M_MS = 15 * 60_000
@@ -57,6 +65,7 @@ const BENIGN_PATTERNS: readonly RegExp[] = [
   /Should not use --nat:none option/i,
   /No public IP address found\.\s*Should not use --nat:none/i,
   /Peer count low, no new peers discovered/i,
+  /Using insecure password to (?:un)?lock networking key/i,
 ]
 
 const DB_DISK_RE =
@@ -133,6 +142,7 @@ export class LogHealthMonitor {
   private linesScanned = 0
   private benignIgnored = 0
   private events: TimedEvent[] = []
+  private minorWarningTimes: number[] = []
   private recentLines: {
     time: string
     category: LogIssueCategory
@@ -155,6 +165,8 @@ export class LogHealthMonitor {
   private lastPersistAt = 0
   private lastPersistedLines = 0
   private persisting = false
+  private lastThrottle?: ThrottleDiagnostics
+  private lastResources?: SystemResourceSnapshot
 
   feed(chunk: string | Buffer): void {
     this.buffer += (typeof chunk === 'string' ? chunk : chunk.toString('utf8'))
@@ -219,6 +231,12 @@ export class LogHealthMonitor {
     }
     if (level === 'err') {
       this.record('other-error', line, now)
+      return
+    }
+    if (level === 'wrn') {
+      this.minorWarningTimes.push(now)
+      this.prune(now)
+      this.dirty = true
     }
   }
 
@@ -244,6 +262,12 @@ export class LogHealthMonitor {
     while (this.events.length > 0 && this.events[0].time < cutoff) {
       this.events.shift()
     }
+    while (
+      this.minorWarningTimes.length > 0 &&
+      this.minorWarningTimes[0] < cutoff
+    ) {
+      this.minorWarningTimes.shift()
+    }
   }
 
   private recentFor(category: LogIssueCategory, windowMs: number, now: number) {
@@ -255,6 +279,7 @@ export class LogHealthMonitor {
 
   assess(now = Date.now()): LogHealthAssessment {
     this.prune(now)
+    const minorWarnings15m = this.minorWarningTimes.length
 
     const dbDisk = this.recentFor('db-disk', WINDOW_15M_MS, now)
     if (dbDisk.length >= 1) {
@@ -263,6 +288,7 @@ export class LogHealthMonitor {
         category: 'db-disk',
         count: dbDisk.length,
         latestLine: dbDisk[dbDisk.length - 1].line,
+        minorWarnings15m,
       }
     }
 
@@ -273,6 +299,7 @@ export class LogHealthMonitor {
         category: 'fatal-oom',
         count: fatalOom.length,
         latestLine: fatalOom[fatalOom.length - 1].line,
+        minorWarnings15m,
       }
     }
 
@@ -283,6 +310,7 @@ export class LogHealthMonitor {
         category: 'jwt-auth',
         count: jwtAuth.length,
         latestLine: jwtAuth[jwtAuth.length - 1].line,
+        minorWarnings15m,
       }
     }
 
@@ -293,6 +321,7 @@ export class LogHealthMonitor {
         category: 'clock-drift',
         count: clockDrift.length,
         latestLine: clockDrift[clockDrift.length - 1].line,
+        minorWarnings15m,
       }
     }
 
@@ -303,6 +332,7 @@ export class LogHealthMonitor {
         category: 'engine-api',
         count: engineApi.length,
         latestLine: engineApi[engineApi.length - 1].line,
+        minorWarnings15m,
       }
     }
     if (engineApi.length >= 5) {
@@ -311,6 +341,7 @@ export class LogHealthMonitor {
         category: 'engine-api',
         count: engineApi.length,
         latestLine: engineApi[engineApi.length - 1].line,
+        minorWarnings15m,
       }
     }
 
@@ -321,6 +352,7 @@ export class LogHealthMonitor {
         category: 'high-load',
         count: highLoad.length,
         latestLine: highLoad[highLoad.length - 1].line,
+        minorWarnings15m,
       }
     }
 
@@ -331,6 +363,7 @@ export class LogHealthMonitor {
         category: 'other-error',
         count: otherErr.length,
         latestLine: otherErr[otherErr.length - 1].line,
+        minorWarnings15m,
       }
     }
     if (otherErr.length >= 5) {
@@ -339,10 +372,11 @@ export class LogHealthMonitor {
         category: 'other-error',
         count: otherErr.length,
         latestLine: otherErr[otherErr.length - 1].line,
+        minorWarnings15m,
       }
     }
 
-    return { kind: 'clean' }
+    return { kind: 'clean', minorWarnings15m }
   }
 
   /**
@@ -362,7 +396,11 @@ export class LogHealthMonitor {
     return true
   }
 
-  snapshot(now = Date.now()): PersistedLogSummary {
+  snapshot(
+    now = Date.now(),
+    throttle?: ThrottleDiagnostics,
+    resources?: SystemResourceSnapshot,
+  ): PersistedLogSummary {
     const assessment = this.assess(now)
     const categories = Object.fromEntries(
       ALL_CATEGORIES.map((category) => [
@@ -380,16 +418,26 @@ export class LogHealthMonitor {
       updatedAt: new Date(now).toISOString(),
       linesScanned: this.linesScanned,
       benignIgnored: this.benignIgnored,
+      minorWarnings15m: assessment.minorWarnings15m,
       windowMinutes: 15,
       status: assessment.kind,
       activeCategory: assessment.kind === 'clean' ? null : assessment.category,
       activeCount: assessment.kind === 'clean' ? 0 : assessment.count,
       categories,
       recentLines: [...this.recentLines],
+      throttle: throttle ?? this.lastThrottle,
+      resources: resources ?? this.lastResources,
     }
   }
 
-  async persist(now = Date.now(), force = false): Promise<void> {
+  async persist(
+    now = Date.now(),
+    force = false,
+    throttle?: ThrottleDiagnostics,
+    resources?: SystemResourceSnapshot,
+  ): Promise<void> {
+    if (throttle) this.lastThrottle = throttle
+    if (resources) this.lastResources = resources
     if (this.persisting) return
     const periodicRefresh =
       this.linesScanned > this.lastPersistedLines &&
@@ -401,11 +449,14 @@ export class LogHealthMonitor {
     this.lastPersistAt = now
     this.lastPersistedLines = this.linesScanned
     try {
+      const target = logHealthFilePath()
+      const tmp = `${target}.tmp`
       await writeFile(
-        logHealthFilePath(),
-        JSON.stringify(this.snapshot(now), null, 2),
+        tmp,
+        JSON.stringify(this.snapshot(now, throttle, resources), null, 2),
         'utf8',
       )
+      await rename(tmp, target)
     } catch {
       this.dirty = true
     } finally {

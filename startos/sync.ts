@@ -66,6 +66,15 @@ export function consensusHeadSlot(value: unknown): number | null {
   return Number.isSafeInteger(head) && head > 0 ? head : null
 }
 
+export function parseNimbusVersionLabel(value: unknown): string | null {
+  const data = asObject(value)
+  const raw = typeof data?.version === 'string' ? data.version.trim() : ''
+  if (!raw) return null
+  // "Nimbus/v26.10.2-0abc0d-stateofus" -> "Nimbus v26.10.2"
+  const m = /^Nimbus\/(v[\d.]+)/i.exec(raw)
+  return m ? `Nimbus ${m[1]}` : raw.split('-')[0] || null
+}
+
 export class SyncEstimate {
   private samples: { time: number; remaining: number }[] = []
 
@@ -100,6 +109,14 @@ export type LogSyncSnapshot =
   | { stage: 'backfill'; eta: string; percent: string; rate: string }
   | { stage: 'synced' }
 
+export type ConsensusSlotTelemetry = {
+  slot: number | null
+  epoch: number | null
+  finalizedEpoch: number | null
+  lastBlockNumber: number | null
+  updatedAt: number
+}
+
 const ANSI_RE = /\x1b\[[0-9;]*[a-zA-Z]/g
 
 function formatCompactEta(raw: string): string {
@@ -132,6 +149,11 @@ export class ConsensusLogTracker {
   private buffer = ''
   private latest: LogSyncSnapshot | null = null
   private updatedAt = 0
+  private slot: number | null = null
+  private epoch: number | null = null
+  private finalizedEpoch: number | null = null
+  private lastBlockNumber: number | null = null
+  private telemetryUpdatedAt = 0
 
   feed(chunk: string | Buffer): void {
     this.buffer += (typeof chunk === 'string' ? chunk : chunk.toString('utf8'))
@@ -152,8 +174,59 @@ export class ConsensusLogTracker {
     return this.latest
   }
 
+  telemetry(now = Date.now()): ConsensusSlotTelemetry | null {
+    if (!this.telemetryUpdatedAt || now - this.telemetryUpdatedAt > 120_000)
+      return null
+    return {
+      slot: this.slot,
+      epoch: this.epoch,
+      finalizedEpoch: this.finalizedEpoch,
+      lastBlockNumber: this.lastBlockNumber,
+      updatedAt: this.telemetryUpdatedAt,
+    }
+  }
+
   private parseLine(line: string): void {
+    if (line.includes('Block resolved')) {
+      const blkMatch = /\bblock_number:\s*(\d+)/.exec(line)
+      if (blkMatch) {
+        const n = Number(blkMatch[1])
+        if (Number.isSafeInteger(n) && n > 0) {
+          this.lastBlockNumber = n
+          this.telemetryUpdatedAt = Date.now()
+        }
+      }
+      return
+    }
+
     if (!line.includes('Slot start')) return
+
+    const now = Date.now()
+    const slotMatch = /\bslot=(\d+)/.exec(line)
+    const epochMatch = /\bepoch=(\d+)/.exec(line)
+    const finalizedMatch = /\bfinalized=(\d+):/.exec(line)
+    if (slotMatch) {
+      const n = Number(slotMatch[1])
+      if (Number.isSafeInteger(n) && n >= 0) {
+        this.slot = n
+        this.telemetryUpdatedAt = now
+      }
+    }
+    if (epochMatch) {
+      const n = Number(epochMatch[1])
+      if (Number.isSafeInteger(n) && n >= 0) {
+        this.epoch = n
+        this.telemetryUpdatedAt = now
+      }
+    }
+    if (finalizedMatch) {
+      const n = Number(finalizedMatch[1])
+      if (Number.isSafeInteger(n) && n >= 0) {
+        this.finalizedEpoch = n
+        this.telemetryUpdatedAt = now
+      }
+    }
+
     const syncMatch = /\bsync=(?:"([^"]+)"|(\S+))/.exec(line)
     if (!syncMatch) return
     const raw = (syncMatch[1] ?? syncMatch[2] ?? '').trim()
@@ -162,7 +235,7 @@ export class ConsensusLogTracker {
     const snapshot = this.classify(raw)
     if (snapshot) {
       this.latest = snapshot
-      this.updatedAt = Date.now()
+      this.updatedAt = now
     }
   }
 

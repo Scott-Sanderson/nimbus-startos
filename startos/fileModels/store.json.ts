@@ -13,6 +13,7 @@ export const storeJson = FileHelper.json(
     consensusPeers: z.number().int().min(50).max(250).catch(120),
     checkpointUrl: z.string().catch(''),
     trustedBlockRoot: z.string().catch(''),
+    thermalProtection: z.enum(['auto', 'quiet', 'off']).catch('auto'),
     fullySynced: z.boolean().catch(false),
   }),
 )

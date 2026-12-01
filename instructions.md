@@ -8,16 +8,20 @@
 ## Getting set up
 
 1. Install and start **Nethermind** on the same StartOS server first. Nimbus connects to Nethermind automatically with no manual JWT configuration.
-2. Open **Configuration → Settings** and choose **Blockchain storage**: either the StartOS data drive (requires at least 150 GiB) or a shared volume with read/write access granted. Changing storage later does not move existing data.
+2. Open **Configuration → Settings** and choose **Blockchain storage**: either the StartOS data drive (requires at least 150 GiB) or an available shared volume with read/write access granted. Changing storage later does not move existing data.
 3. Choose an **Initial checkpoint sync** source. A curated community endpoint is selected by default so Nimbus reaches the beacon chain head in a few minutes instead of 2–3+ weeks from genesis. Optionally enter a **Trusted block root** (`0x...`) from an independent source to pin light-client verification; an unverified checkpoint provider could mislead your node about the chain.
 4. Choose a **Consensus peer port** (TCP and UDP; QUIC UDP automatically uses the next port, `+1`) and a **Target consensus peers** value. On servers with less than 16 GB of RAM, the peer target is capped at 100 and worker threads and REST state caching are scaled down automatically.
-5. Start Nimbus and watch its health checks: **Execution RPC**, **Consensus API**, **Consensus Sync**, **Peer Network**, **Peers**, **Disk Space**, and **Log Health**.
+5. Leave **Thermal protection** on **Automatic (Recommended)** (or select **Low Heat / Quiet** for fanless or compact servers in warm rooms). You can change thermal protection at any time without restarting Nimbus.
+6. Start Nimbus and monitor its health checks: **Consensus API**, **Execution RPC**, **Consensus Sync**, **Peer Network**, **Peers**, **Temperature**, **System Resources**, **Disk Space**, and **Log Health**.
 
 ## Syncing and health checks
 
-- While catching up on slots, **Consensus Sync** shows the active sync stage, an approximate percentage, slot rate, and estimated time remaining.
-- Once Nimbus reaches the beacon chain tip while Nethermind is still syncing, **Consensus Sync** reports that Nimbus is at head waiting for execution sync (along with historical backfill progress when active). Wait for both Nimbus and Nethermind to show synced before relying on balances or sending transactions.
-- **Log Health** scans Nimbus's live logs automatically, ignores normal startup and peer chatter, and alerts you in plain language (and via StartOS notifications for critical failures) if it spots database/disk errors, JWT authentication mismatches, clock drift, or recurring failures. Run **Maintenance → Log Summary** any time to view or copy a categorized summary of recent issues.
+- **Consensus Sync** shows the active sync stage, percentage, slot rate, and estimated time remaining while catching up. Once at the beacon chain tip while Nethermind is still syncing, it shows that Nimbus is at head waiting for execution sync (along with historical backfill progress when active). Once synced, it displays the current slot, epoch, and finalized epoch. Wait for both Nimbus and Nethermind to show synced before relying on balances or sending transactions.
+- **Peers** displays connected peers against your configured target along with the inbound/outbound breakdown.
+- **Temperature** monitors your server's CPU and NVMe drive temperatures in real time. With **Thermal protection** set to **Automatic**, Nimbus automatically scales back CPU cores and lowers disk I/O priority if temperatures climb, then returns to full speed once the server cools — all without restarting. If your server still reaches critical temperatures, **Temperature** alerts you and sends a StartOS notification so you can check airflow and cooling.
+- **System Resources** reports live CPU utilization, load average, server RAM usage, and Nimbus's own memory footprint, warning you if CPU, disk I/O, or memory come under heavy pressure.
+- **Disk Space** tracks free and total space (plus percentage used) on your selected storage volume and alerts you before the drive runs dangerously low.
+- **Log Health** scans Nimbus's live logs automatically, filters benign startup and peer chatter, and alerts you in plain language (and via StartOS notifications for critical failures) if it spots database/disk errors, JWT authentication mismatches, clock drift, or recurring failures. Run **Maintenance → System & Log Summary** any time to view or copy a full report of temperatures, throttling, system resources, and log health.
 - You will receive a StartOS notification when initial consensus sync finishes.
 
 ### Re-syncing from a checkpoint
@@ -35,7 +39,12 @@ You can switch **Peer Network** and outbound traffic between StartTunnel and you
 
 Changing the **Consensus peer port** in **Settings** restarts Nimbus and resets the public address selection on **Peer Network**; enable your desired public address again afterward.
 
-Use **Network → Test Ports** to confirm Nimbus is listening locally on TCP, discovery UDP, and QUIC UDP and to inspect enabled addresses and the active outbound gateway. Local socket checks do not test whether your ports are reachable from the internet.
+## Exploring the Ethereum Beacon Chain
+
+Once Nimbus is running, open the **Explorer** actions group to see what your node is doing on the network:
+
+- **Explorer → Connected Peers**: Shows your live consensus peers with country flags, a consensus client diversity bar chart, TCP vs. QUIC breakdown, residential vs. datacenter split, a Community Helper badge when you serve inbound peers, and your copyable ENR and Peer ID. Performs a one-time GeoIP lookup only when you run the action (and degrades cleanly when offline).
+- **Explorer → Beacon Pulse**: Displays live Beacon Chain finality, an epoch progress bar, a 32-slot liveness strip, sync committee participation, PeerDAS blob activity, a Validator Graffiti Wall, slashing/exit radar, and your node's cryptographic BLS/state verification scorecard — 100% directly from your own node with no external requests.
 
 ## Backups
 

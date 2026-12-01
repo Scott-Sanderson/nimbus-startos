@@ -58,7 +58,12 @@ const inputSpec = InputSpec.of({
       [unset]: i18n('Choose storage'),
       [LOCAL_STORAGE_ID]: localLabel,
     }
-    for (const grant of writableGrants) values[grant.id] = grant.name
+    for (const grant of writableGrants) {
+      values[grant.id] =
+        grant.availability === 'unavailable'
+          ? i18n('${name} (unavailable)', { name: grant.name })
+          : grant.name
+    }
     const selected = await storeJson.read((s) => s.storage).once()
     if (selected && selected !== LOCAL_STORAGE_ID && !values[selected])
       values[selected] = i18n('Previously selected volume is unavailable')
@@ -149,13 +154,28 @@ const inputSpec = InputSpec.of({
       disabled: false,
     }
   }),
+
+  thermalProtection: Value.select({
+    name: i18n('Thermal protection'),
+    description: i18n(
+      'Protects compact servers from overheating during sync by dynamically throttling Nimbus CPU cores and disk I/O without restarting. Changes apply immediately without interrupting sync.',
+    ),
+    default: 'auto',
+    values: {
+      auto: i18n('Automatic (Recommended)'),
+      quiet: i18n('Low Heat / Quiet'),
+      off: i18n('Monitoring Only'),
+    },
+  }),
 })
 
 export const configure = sdk.Action.withInput(
   'configure',
   async () => ({
     name: i18n('Settings'),
-    description: i18n('Choose storage and peer settings.'),
+    description: i18n(
+      'Choose storage, checkpoint sync, peer limits, and thermal protection.',
+    ),
     warning: lowRamWarning,
     allowedStatuses: 'any',
     group: i18n('Configuration'),
@@ -195,6 +215,7 @@ export const configure = sdk.Action.withInput(
       checkpointSync,
       consensusPort: Math.min(store.consensusPort, 65534),
       consensusPeers: Math.min(store.consensusPeers, maxPeersLimit),
+      thermalProtection: store.thermalProtection,
     }
   },
   async ({ effects, input }) => {
@@ -215,9 +236,9 @@ export const configure = sdk.Action.withInput(
       const grant = (await sdk.getSharedVolumes(effects).once()).find(
         (v) => v.id === input.storage,
       )
-      if (!grant || grant.readonly)
+      if (!grant || grant.readonly || grant.availability === 'unavailable')
         throw new Error(
-          i18n('Grant read/write access to the selected volume and try again.'),
+          i18n('Grant read/write access to an available volume and try again.'),
         )
     }
 
@@ -266,6 +287,14 @@ export const configure = sdk.Action.withInput(
     }
 
     const previous = await storeJson.read().once()
+    const restartRequired =
+      !previous ||
+      previous.storage !== input.storage ||
+      previous.consensusPort !== consensusPort ||
+      previous.quicPort !== quicPort ||
+      previous.consensusPeers !== input.consensusPeers ||
+      previous.checkpointUrl !== checkpointUrl ||
+      previous.trustedBlockRoot !== trustedBlockRoot
 
     await storeJson.merge(effects, {
       storage: input.storage,
@@ -274,6 +303,7 @@ export const configure = sdk.Action.withInput(
       consensusPeers: input.consensusPeers,
       checkpointUrl,
       trustedBlockRoot,
+      thermalProtection: input.thermalProtection,
     })
 
     if (
@@ -299,9 +329,13 @@ export const configure = sdk.Action.withInput(
     return {
       version: '1',
       title: i18n('Configuration saved'),
-      message: i18n(
-        'The service restarts when settings change. Confirm the advertised external ports match the peer ports.',
-      ),
+      message: restartRequired
+        ? i18n(
+            'The service restarts when settings change. Confirm the advertised external ports match the peer ports.',
+          )
+        : i18n(
+            'Thermal protection updated immediately without restarting Nimbus.',
+          ),
       result: null,
     }
   },

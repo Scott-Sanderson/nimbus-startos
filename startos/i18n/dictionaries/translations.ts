@@ -257,6 +257,184 @@ export default {
     '199': 'La API de consenso está ocupada; reintentando…',
     '200':
       'El recuento de pares no está disponible temporalmente; reintentando…',
+    '201': '${name} (no disponible)',
+    '202': 'Protección térmica',
+    '203':
+      'Protege servidores compactos contra sobrecalentamiento durante la sincronización limitando dinámicamente núcleos de CPU y E/S de disco de Nimbus sin reiniciar. Los cambios se aplican de inmediato sin interrumpir la sincronización.',
+    '204': 'Automática (Recomendado)',
+    '205': 'Bajo calor / Silencioso',
+    '206': 'Solo supervisión',
+    '207':
+      'Elija almacenamiento, punto de control, límites de pares y protección térmica.',
+    '208':
+      'Conceda acceso de lectura y escritura a un volumen disponible e inténtelo de nuevo.',
+    '209':
+      'Protección térmica actualizada inmediatamente sin reiniciar Nimbus.',
+    '210': 'Resumen del sistema y registros',
+    '211':
+      'Ver un resumen copiable de temperaturas, regulación térmica, recursos del sistema y salud reciente de los registros de Nimbus.',
+    '212': '=== Diagnóstico de Nimbus ===',
+    '213': '=== Sensores térmicos ===',
+    '214': 'No se detectaron sensores de temperatura de hardware.',
+    '215': '=== Recursos del sistema ===',
+    '216': '=== Salud de registros ===',
+    '217':
+      'Líneas analizadas: ${scanned} (ruido benigno ignorado: ${ignored}, advertencias menores 15m: ${warnings})',
+    '218':
+      'Copie o descargue este resumen al diagnosticar problemas o supervisar la salud del servidor.',
+    '219':
+      'Compruebe los puertos locales, direcciones activadas, descubrimiento ENR y la puerta de enlace saliente.',
+    '220': 'Descubrimiento ENR anunciado: ${addresses}',
+    '221': 'ID de par: ${peerId}',
+    '222':
+      'Espacio en disco críticamente bajo: ${free} libres de ${total} (${usedPct}% usado). Libere espacio o cambie a un volumen más grande.',
+    '223': 'Espacio en disco crítico de Nimbus',
+    '224':
+      '${free} libres de ${total} (${usedPct}% usado — bajo; considere liberar espacio o cambiar a un volumen más grande)',
+    '225': 'Espacio en disco bajo de Nimbus',
+    '226': '${free} libres de ${total} (${usedPct}% usado)',
+    '227': 'API de consenso lista (${version})',
+    '228': 'API de ejecución conectada (${endpoint})',
+    '229': 'Motor de ejecución sin conexión — esperando a Nethermind',
+    '230': 'regulado térmicamente',
+    '231':
+      'Sincronizado en ranura ${slot} (completando historial: ${percent}%, ~${eta} restantes)',
+    '232':
+      'Sincronizado en ranura ${slot} (época ${epoch} • finalizada ${finalized})',
+    '233': 'Sincronizado en ranura ${slot} (época ${epoch})',
+    '234': '0 / ${max} pares — buscando pares',
+    '235':
+      '${total} / ${max} (entrantes: ${inbound}, salientes: ${outbound} — pocos pares)',
+    '236': '${total} / ${max} (entrantes: ${inbound}, salientes: ${outbound})',
+    '237': 'Temperatura',
+    '238':
+      'Sensores no disponibles • Modo bajo calor activo (${allowed}/${total} núcleos)',
+    '239': 'Sensores de temperatura no disponibles en este hardware',
+    '240':
+      'Servidor sobrecalentado (${temps}). Active la protección térmica automática en Ajustes o mejore la refrigeración.',
+    '241':
+      'Servidor sobrecalentado (${temps}). Nimbus está fuertemente limitado (${allowed}/${total} núcleos, E/S inactiva). Revise la ventilación y refrigeración.',
+    '242': 'Sobrecalentamiento del servidor',
+    '243':
+      '¡Sobrecalentamiento! ${temps} — Active la protección térmica automática en Ajustes o revise la refrigeración',
+    '244':
+      '¡Sobrecalentamiento! ${temps} — Limitación fuerte (${allowed}/${total} núcleos, E/S inactiva); revise ventilación/refrigeración',
+    '245':
+      '${temps} — Limitación térmica fuerte (${allowed}/${total} núcleos, E/S inactiva) para enfriar',
+    '246':
+      '${temps} — Autolimitado (${allowed}/${total} núcleos, baja prioridad) para enfriar',
+    '247':
+      '${temps} — Temperatura alta (autolimitación desactivada en Ajustes)',
+    '248': '${temps} • Modo bajo calor (${allowed}/${total} núcleos)',
+    '249': 'Recursos del sistema',
+    '250':
+      'RAM críticamente baja: ${summary}. Detenga otros servicios pesados o reduzca el límite de pares en Ajustes.',
+    '251': 'Memoria del servidor críticamente baja',
+    '252': 'Uso elevado de memoria: ${summary}',
+    '253': 'Carga alta de disco (${io}): ${summary}',
+    '254': 'Carga alta de CPU: ${summary}',
+    '255': 'Leyendo recursos del sistema',
+    '256':
+      'No se detectaron problemas (${count} advertencia(s) menor(es) en los últimos 15m)',
+    '257':
+      'Se detectó un error crítico o de falta de memoria en los registros de Nimbus. Revise la RAM del servidor y ejecute Mantenimiento → Resumen del sistema y registros.',
+    '258':
+      'Errores repetidos al comunicarse con Nethermind (${count} en 5 min). Revise el estado de Nethermind o ejecute Mantenimiento → Resumen del sistema y registros.',
+    '259':
+      '${count} errores recurrentes en los últimos 15 minutos. Ejecute Mantenimiento → Resumen del sistema y registros para ver detalles.',
+    '260': 'Explorador',
+    '261': 'Pares conectados',
+    '262':
+      'Explore sus pares de consenso Ethereum en vivo con banderas de país, gráfico de diversidad de clientes, desglose TCP vs. QUIC, insignia de colaborador y residencial vs. centro de datos (usa consulta GeoIP bajo demanda).',
+    '263':
+      'La API beacon de Nimbus aún no está lista. Espere a que API de consenso esté lista e inténtelo de nuevo.',
+    '264':
+      'Aún no hay pares conectados (0 / ${max}). Dé a Nimbus un momento para descubrir pares de consenso en la red Ethereum.',
+    '265':
+      '🌍 Conectado a **${total} / ${max} pares** en **${countries} países** (⬇️ ${inbound} entrantes • ⬆️ ${outbound} salientes)',
+    '266':
+      '🌐 Conectado a **${total} / ${max} pares** (⬇️ ${inbound} entrantes • ⬆️ ${outbound} salientes)',
+    '267':
+      '🏅 **Colaborador comunitario** — Aportando más ranuras entrantes (${inbound}) que salientes (${outbound}) para mantener Ethereum resiliente.',
+    '268':
+      '🤝 **Colaborador de pares entrantes** — Aceptando ${inbound} par(es) entrante(s) en la red beacon de Ethereum.',
+    '269':
+      '📡 **Solo saliente** — Active una IP pública en **Red de pares** (y dé unos minutos a discv5 tras iniciar) para aceptar pares entrantes.',
+    '270': '🏠 Residencial/ISP: **${home}** • ☁️ Centro de datos: **${cloud}**',
+    '271': '⚡ Transporte: **${quic} QUIC** / **${tcp} TCP**',
+    '272': '🫧 Custodia PeerDAS: **${count} grupos**',
+    '273': '🦄 Héroe de cliente minoritario',
+    '274': '🌐 Ciudadano global (${count} países)',
+    '275': '⚡ Pionero QUIC',
+    '276': 'Insignias',
+    '277': 'Principales países',
+    '278':
+      'La consulta GeoIP no estuvo disponible (sin conexión o limitada); mostrando pares sin banderas.',
+    '279': 'Diversidad de clientes de consenso',
+    '280': '${count} clientes distintos',
+    '281':
+      'Ejecutar Nimbus fortalece la diversidad de clientes de consenso de Ethereum.',
+    '282': 'Pares conectados (${count})',
+    '283':
+      'Bandera, ubicación, cliente de consenso, SO/arq, dirección, transporte (TCP/QUIC), tipo de host y punto final.',
+    '284': 'ENR de su nodo',
+    '285': 'Registro ENR que anuncia su nodo de consenso en discv5.',
+    '286': 'ID de par',
+    '287': 'Identidad libp2p persistente para su nodo beacon Nimbus.',
+    '288': 'Pulso Beacon',
+    '289':
+      'Inspeccione la finalidad de la cadena Beacon, actividad de época, comité de sincronización, blobs PeerDAS, muro de grafitis de validadores, radar de penalizaciones y puntuaciones BLS — 100% desde su propio nodo.',
+    '290':
+      'La API de consenso aún no está lista. Espere a que Nimbus inicie e inténtelo de nuevo.',
+    '291':
+      'Nimbus aún no tiene una ranura cabecera sincronizada. Espere a que avance la sincronización e inténtelo de nuevo.',
+    '292':
+      'Nimbus se está sincronizando — mostrando estadísticas en su cabecera beacon actual.',
+    '293':
+      'El consenso está en la cabecera; esperando a que Nethermind termine la sincronización de ejecución.',
+    '294': '✅ Finalizando normalmente (${epochs} épocas detrás)',
+    '295': '⚠️ Finalidad retrasada (${epochs} épocas detrás)',
+    '296': 'Ranura',
+    '297': 'Época',
+    '298': 'Bifurcación',
+    '299': 'Día de la cadena Beacon',
+    '300': 'Justificada',
+    '301': 'Finalizada',
+    '302': 'Depósitos totales',
+    '303': 'Latido y finalidad de la cadena Beacon',
+    '304': 'Progreso de época',
+    '305': 'Actividad de época y comité de sincronización',
+    '306': 'Ranuras recientes (${count})',
+    '307': 'propuestas',
+    '308': 'prom. sesión',
+    '309': 'Comité de sincronización',
+    '310': 'Último bloque',
+    '311': 'blobs',
+    '312': 'Total de sesión',
+    '313': 'blobs verificados',
+    '314': 'Custodia PeerDAS',
+    '315': 'grupos',
+    '316': 'Blobs y custodia PeerDAS',
+    '317': 'Muro de grafitis de validadores',
+    '318': 'Radar de validadores y penalizaciones',
+    '319': 'Penalizaciones (slashings)',
+    '320': 'observadas en esta sesión',
+    '321': 'en el pool gossip',
+    '322': 'Salidas voluntarias',
+    '323': 'esta sesión',
+    '324': 'en el pool',
+    '325': 'Puntuación de consenso de su nodo',
+    '326': 'Tiempo activo',
+    '327': 'Ranuras observadas',
+    '328': 'Bloques verificados',
+    '329': 'Ranuras perdidas',
+    '330': 'Atestaciones procesadas',
+    '331': 'Blobs verificados',
+    '332': 'Velocidad criptográfica',
+    '333': 'Bloques Beacon recientes (${count})',
+    '334':
+      'Ranura, bloque de ejecución, proponente, blobs L2, comité de sincronización, tiempos BLS/estado y grafiti.',
+    '335': 'Identidad del cliente Beacon',
   },
   de_DE: {
     '98': 'Peer-Netzwerk',
@@ -510,6 +688,184 @@ export default {
       'Hohe Serverlast erkannt (${count} verzögerte Slots in 5 Min.). Prüfen Sie die CPU- oder Festplattenlast.',
     '199': 'Konsens-API ist ausgelastet; erneuter Versuch…',
     '200': 'Peer-Zahlen vorübergehend nicht verfügbar; erneuter Versuch…',
+    '201': '${name} (nicht verfügbar)',
+    '202': 'Überhitzungsschutz',
+    '203':
+      'Schützt kompakte Server während der Synchronisierung vor Überhitzung, indem CPU-Kerne und Festplatten-I/O von Nimbus dynamisch ohne Neustart gedrosselt werden. Änderungen gelten sofort ohne Unterbrechung.',
+    '204': 'Automatisch (Empfohlen)',
+    '205': 'Wenig Wärme / Leise',
+    '206': 'Nur Überwachung',
+    '207':
+      'Speicher, Checkpoint-Sync, Peer-Limits und Überhitzungsschutz wählen.',
+    '208':
+      'Gewähren Sie Lese- und Schreibzugriff auf ein verfügbares Volume und versuchen Sie es erneut.',
+    '209':
+      'Überhitzungsschutz sofort aktualisiert, ohne Nimbus neu zu starten.',
+    '210': 'System- & Protokollzusammenfassung',
+    '211':
+      'Kopierbare Diagnosezusammenfassung von Temperaturen, thermischer Drosselung, Systemressourcen und dem Zustand der Nimbus-Protokolle anzeigen.',
+    '212': '=== Nimbus-Diagnose ===',
+    '213': '=== Temperatursensoren ===',
+    '214': 'Keine Hardware-Temperatursensoren erkannt.',
+    '215': '=== Systemressourcen ===',
+    '216': '=== Protokollzustand ===',
+    '217':
+      'Geprüfte Zeilen: ${scanned} (harmloses Rauschen ignoriert: ${ignored}, kleine Warnungen 15m: ${warnings})',
+    '218':
+      'Kopieren oder laden Sie diese Zusammenfassung herunter, um Probleme zu analysieren oder den Serverzustand zu überwachen.',
+    '219':
+      'Lokale Ports, aktivierte Adressen, ENR-Erkennung und ausgehendes Gateway prüfen.',
+    '220': 'Angekündigte ENR-Erkennung: ${addresses}',
+    '221': 'Peer-ID: ${peerId}',
+    '222':
+      'Kritisch wenig Speicherplatz: ${free} frei von ${total} (${usedPct}% belegt). Geben Sie Speicherplatz frei oder wechseln Sie zu einem größeren Volume.',
+    '223': 'Nimbus-Speicherplatz kritisch',
+    '224':
+      '${free} frei von ${total} (${usedPct}% belegt — niedrig; Speicherplatz freigeben oder auf ein größeres Volume wechseln)',
+    '225': 'Nimbus-Speicherplatz niedrig',
+    '226': '${free} frei von ${total} (${usedPct}% belegt)',
+    '227': 'Konsens-API bereit (${version})',
+    '228': 'Ausführungs-API verbunden (${endpoint})',
+    '229': 'Ausführungs-Engine offline — warten auf Nethermind',
+    '230': 'thermisch gedrosselt',
+    '231':
+      'Synchronisiert bei Slot ${slot} (Historie wird nachgeladen: ${percent}%, ~${eta} verbleibend)',
+    '232':
+      'Synchronisiert bei Slot ${slot} (Epoche ${epoch} • finalisiert ${finalized})',
+    '233': 'Synchronisiert bei Slot ${slot} (Epoche ${epoch})',
+    '234': '0 / ${max} Peers — Suche nach Peers',
+    '235':
+      '${total} / ${max} (eingehend: ${inbound}, ausgehend: ${outbound} — wenige Peers)',
+    '236': '${total} / ${max} (eingehend: ${inbound}, ausgehend: ${outbound})',
+    '237': 'Temperatur',
+    '238':
+      'Sensoren nicht verfügbar • Wenig-Wärme-Modus aktiv (${allowed}/${total} Kerne)',
+    '239': 'Temperatursensoren auf dieser Hardware nicht verfügbar',
+    '240':
+      'Server überhitzt (${temps}). Aktivieren Sie den automatischen Überhitzungsschutz in den Einstellungen oder verbessern Sie die Kühlung.',
+    '241':
+      'Server überhitzt (${temps}). Nimbus wird stark gedrosselt (${allowed}/${total} Kerne, Leerlauf-I/O). Prüfen Sie Luftstrom und Kühlung.',
+    '242': 'Server überhitzt',
+    '243':
+      'Überhitzung! ${temps} — Automatischen Überhitzungsschutz in Einstellungen aktivieren oder Kühlung prüfen',
+    '244':
+      'Überhitzung! ${temps} — Starke Drosselung (${allowed}/${total} Kerne, Leerlauf-I/O); Luftstrom/Kühlung prüfen',
+    '245':
+      '${temps} — Starke thermische Drosselung (${allowed}/${total} Kerne, Leerlauf-I/O) zum Abkühlen',
+    '246':
+      '${temps} — Automatisch gedrosselt (${allowed}/${total} Kerne, niedrige Priorität) zum Abkühlen',
+    '247':
+      '${temps} — Läuft heiß (automatische Drosselung in Einstellungen deaktiviert)',
+    '248': '${temps} • Wenig-Wärme-Modus (${allowed}/${total} Kerne)',
+    '249': 'Systemressourcen',
+    '250':
+      'Kritisch wenig RAM: ${summary}. Stoppen Sie andere speicherintensive Dienste oder senken Sie das Peer-Limit in den Einstellungen.',
+    '251': 'Kritisch wenig Serverspeicher',
+    '252': 'Hohe Speicherauslastung: ${summary}',
+    '253': 'Hohe Festplattenlast (${io}): ${summary}',
+    '254': 'Hohe CPU-Last: ${summary}',
+    '255': 'Systemressourcen werden gelesen',
+    '256':
+      'Keine Probleme erkannt (${count} kleine Warnung(en) in den letzten 15m)',
+    '257':
+      'Kritischer Fehler oder Speichermangel in den Nimbus-Protokollen erkannt. Prüfen Sie den Server-RAM und führen Sie Wartung → System- & Protokollzusammenfassung aus.',
+    '258':
+      'Wiederholte Kommunikationsfehler mit Nethermind (${count} in 5 Min.). Prüfen Sie Nethermind oder führen Sie Wartung → System- & Protokollzusammenfassung aus.',
+    '259':
+      '${count} wiederkehrende Fehler in den letzten 15 Minuten. Führen Sie Wartung → System- & Protokollzusammenfassung für Details aus.',
+    '260': 'Explorer',
+    '261': 'Verbundene Peers',
+    '262':
+      'Erkunden Sie Ihre aktiven Ethereum-Konsens-Peers mit Länderflaggen, Client-Vielfalt, TCP- vs. QUIC-Verteilung, Community-Helfer-Abzeichen und Heim- vs. Rechenzentrums-Anteil (GeoIP-Abfrage bei Aufruf).',
+    '263':
+      'Nimbus-Beacon-API ist noch nicht bereit. Warten Sie auf die Konsens-API und versuchen Sie es erneut.',
+    '264':
+      'Noch keine Peers verbunden (0 / ${max}). Geben Sie Nimbus einen Moment, um Konsens-Peers zu finden.',
+    '265':
+      '🌍 Verbunden mit **${total} / ${max} Peers** in **${countries} Ländern** (⬇️ ${inbound} eingehend • ⬆️ ${outbound} ausgehend)',
+    '266':
+      '🌐 Verbunden mit **${total} / ${max} Peers** (⬇️ ${inbound} eingehend • ⬆️ ${outbound} ausgehend)',
+    '267':
+      '🏅 **Community-Helfer** — Mehr eingehende (${inbound}) als ausgehende (${outbound}) Verbindungen stärken das Ethereum-Netzwerk!',
+    '268':
+      '🤝 **Eingehende-Peers-Helfer** — Akzeptiert ${inbound} eingehende Peer-Verbindung(en) im Ethereum-Beacon-Netzwerk.',
+    '269':
+      '📡 **Nur ausgehend** — Aktivieren Sie eine öffentliche IP unter **Peer-Netzwerk** (und geben Sie discv5 nach dem Start einige Minuten), um eingehende Peers anzunehmen.',
+    '270': '🏠 Privat/ISP: **${home}** • ☁️ Rechenzentrum: **${cloud}**',
+    '271': '⚡ Transport: **${quic} QUIC** / **${tcp} TCP**',
+    '272': '🫧 PeerDAS-Custody: **${count} Gruppen**',
+    '273': '🦄 Minderheiten-Client-Held',
+    '274': '🌐 Weltbürger (${count} Länder)',
+    '275': '⚡ QUIC-Pionier',
+    '276': 'Abzeichen',
+    '277': 'Top-Länder',
+    '278':
+      'GeoIP-Abfrage war nicht verfügbar (offline oder limitiert); Peers werden ohne Länderflaggen angezeigt.',
+    '279': 'Konsens-Client-Vielfalt',
+    '280': '${count} verschiedene Clients',
+    '281':
+      'Der Betrieb von Nimbus stärkt die Konsens-Client-Vielfalt von Ethereum.',
+    '282': 'Verbundene Peers (${count})',
+    '283':
+      'Flagge, Standort, Konsens-Client, OS/Arch, Richtung, Transport (TCP/QUIC), Hosttyp und Adresse.',
+    '284': 'Ihre Knoten-ENR',
+    '285': 'Ethereum Node Record Ihres Konsensknotens in discv5.',
+    '286': 'Ihre Peer-ID',
+    '287': 'Dauerhafte libp2p-Identität Ihres Nimbus-Beacon-Knotens.',
+    '288': 'Beacon-Puls',
+    '289':
+      'Prüfen Sie Beacon-Chain-Finalität, Epochen-Aktivität, Sync-Komitee, PeerDAS-Blobs, Validator-Graffiti, Slashing-Radar und die BLS-Prüfgeschwindigkeit Ihres Knotens — 100 % direkt von Ihrem Knoten.',
+    '290':
+      'Konsens-API ist noch nicht bereit. Warten Sie, bis Nimbus gestartet ist.',
+    '291':
+      'Nimbus hat noch keinen synchronisierten Beacon-Head-Slot. Warten Sie auf Sync-Fortschritt und versuchen Sie es erneut.',
+    '292':
+      'Nimbus synchronisiert derzeit — Live-Daten für Ihren aktuellen Beacon-Stand.',
+    '293':
+      'Konsens ist an der Kettenspitze; warten auf Abschluss der Nethermind-Ausführungssynchronisierung.',
+    '294': '✅ Finalisiert normal (${epochs} Epochen zurück)',
+    '295': '⚠️ Finalität verzögert (${epochs} Epochen zurück)',
+    '296': 'Slot',
+    '297': 'Epoche',
+    '298': 'Fork',
+    '299': 'Beacon-Chain-Tag',
+    '300': 'Justifiziert',
+    '301': 'Finalisiert',
+    '302': 'Gesamteinzahlungen',
+    '303': 'Beacon-Chain-Herzschlag & Finalität',
+    '304': 'Epochen-Fortschritt',
+    '305': 'Epochen-Aktivität & Sync-Komitee',
+    '306': 'Letzte Slots (${count})',
+    '307': 'vorgeschlagen',
+    '308': 'Sitzungs-Ø',
+    '309': 'Sync-Komitee',
+    '310': 'Letzter Block',
+    '311': 'Blobs',
+    '312': 'Sitzung gesamt',
+    '313': 'Blobs geprüft',
+    '314': 'PeerDAS-Custody',
+    '315': 'Gruppen',
+    '316': 'Blobs & PeerDAS-Custody',
+    '317': 'Validator-Graffiti-Wand',
+    '318': 'Validator- & Slashing-Radar',
+    '319': 'Slashings',
+    '320': 'in dieser Sitzung beobachtet',
+    '321': 'im Gossip-Pool',
+    '322': 'Freiwillige Ausstiege',
+    '323': 'diese Sitzung',
+    '324': 'im Pool',
+    '325': 'Konsens-Bilanz Ihres Knotens',
+    '326': 'Laufzeit',
+    '327': 'Beobachtete Slots',
+    '328': 'Geprüfte Blöcke',
+    '329': 'Verpasste Slots',
+    '330': 'Verarbeitete Attestierungen',
+    '331': 'Geprüfte Blobs',
+    '332': 'Krypto-Geschwindigkeit',
+    '333': 'Letzte Beacon-Blöcke (${count})',
+    '334':
+      'Slot, Ausführungsblock, Proposer-Index, L2-Blobs, Sync-Komitee, BLS-/Zustandsprüfung und Graffiti.',
+    '335': 'Beacon-Client-Identität',
   },
   pl_PL: {
     '98': 'Sieć węzłów',
@@ -761,6 +1117,185 @@ export default {
       'Wykryto wysokie obciążenie serwera (${count} opóźnionych slotów w 5 min). Sprawdź obciążenie CPU lub dysku.',
     '199': 'API konsensusu jest zajęte; ponawianie…',
     '200': 'Liczba peerów chwilowo niedostępna; ponawianie…',
+    '201': '${name} (niedostępny)',
+    '202': 'Ochrona termiczna',
+    '203':
+      'Chroni kompaktowe serwery przed przegrzewaniem podczas synchronizacji, dynamicznie ograniczając rdzenie CPU i operacje dyskowe Nimbusa bez restartu. Zmiany działają natychmiast bez przerywania synchronizacji.',
+    '204': 'Automatyczna (Zalecana)',
+    '205': 'Niska temperatura / Cicha',
+    '206': 'Tylko monitorowanie',
+    '207':
+      'Wybierz pamięć, punkt kontrolny, limity peerów i ochronę termiczną.',
+    '208':
+      'Przyznaj dostęp do odczytu i zapisu dostępnemu woluminowi i spróbuj ponownie.',
+    '209':
+      'Ochrona termiczna zaktualizowana natychmiast bez restartowania Nimbusa.',
+    '210': 'Podsumowanie systemu i logów',
+    '211':
+      'Wyświetl podsumowanie diagnostyczne temperatur, ograniczania termicznego, zasobów systemu i stanu logów Nimbusa.',
+    '212': '=== Diagnostyka Nimbusa ===',
+    '213': '=== Czujniki temperatury ===',
+    '214': 'Nie wykryto sprzętowych czujników temperatury.',
+    '215': '=== Zasoby systemu ===',
+    '216': '=== Stan logów ===',
+    '217':
+      'Przeskanowano linii: ${scanned} (zignorowano szum: ${ignored}, drobne ostrzeżenia 15m: ${warnings})',
+    '218':
+      'Skopiuj lub pobierz to podsumowanie podczas rozwiązywania problemów lub monitorowania stanu serwera.',
+    '219':
+      'Sprawdź lokalne porty, włączone adresy, wykrywanie ENR i bramę ruchu wychodzącego.',
+    '220': 'Rozgłaszane wykrywanie ENR: ${addresses}',
+    '221': 'ID peera: ${peerId}',
+    '222':
+      'Krytycznie mało miejsca na dysku: ${free} wolnego z ${total} (zajęto ${usedPct}%). Zwolnij miejsce lub przełącz na większy wolumin.',
+    '223': 'Krytycznie mało miejsca na dysku Nimbusa',
+    '224':
+      '${free} wolnego z ${total} (zajęto ${usedPct}% — mało; rozważ zwolnienie miejsca lub większy wolumin)',
+    '225': 'Mało miejsca na dysku Nimbusa',
+    '226': '${free} wolnego z ${total} (zajęto ${usedPct}%)',
+    '227': 'API konsensusu gotowe (${version})',
+    '228': 'API wykonawcze połączone (${endpoint})',
+    '229': 'Silnik wykonania offline — oczekiwanie na Netherminda',
+    '230': 'ograniczenie termiczne',
+    '231':
+      'Zsynchronizowano w slocie ${slot} (uzupełnianie historii: ${percent}%, ~${eta} pozostało)',
+    '232':
+      'Zsynchronizowano w slocie ${slot} (epoka ${epoch} • sfinalizowano ${finalized})',
+    '233': 'Zsynchronizowano w slocie ${slot} (epoka ${epoch})',
+    '234': '0 / ${max} peerów — wyszukiwanie peerów',
+    '235':
+      '${total} / ${max} (przychodzące: ${inbound}, wychodzące: ${outbound} — mało peerów)',
+    '236':
+      '${total} / ${max} (przychodzące: ${inbound}, wychodzące: ${outbound})',
+    '237': 'Temperatura',
+    '238':
+      'Czujniki niedostępne • Tryb niskiej temperatury aktywny (${allowed}/${total} rdzeni)',
+    '239': 'Czujniki temperatury są niedostępne na tym sprzęcie',
+    '240':
+      'Przegrzewanie serwera (${temps}). Włącz automatyczną ochronę termiczną w Ustawieniach lub popraw chłodzenie.',
+    '241':
+      'Przegrzewanie serwera (${temps}). Nimbus jest mocno ograniczony (${allowed}/${total} rdzeni, bezczynne I/O). Sprawdź przepływ powietrza i chłodzenie.',
+    '242': 'Przegrzewanie serwera',
+    '243':
+      'Przegrzewanie! ${temps} — Włącz automatyczną ochronę termiczną w Ustawieniach lub sprawdź chłodzenie',
+    '244':
+      'Przegrzewanie! ${temps} — Mocne ograniczenie (${allowed}/${total} rdzeni, bezczynne I/O); sprawdź chłodzenie',
+    '245':
+      '${temps} — Mocne ograniczenie termiczne (${allowed}/${total} rdzeni, bezczynne I/O) dla schłodzenia',
+    '246':
+      '${temps} — Automatyczne ograniczenie (${allowed}/${total} rdzeni, niski priorytet) dla schłodzenia',
+    '247':
+      '${temps} — Wysoka temperatura (automatyczne ograniczanie wyłączone w Ustawieniach)',
+    '248': '${temps} • Tryb niskiej temperatury (${allowed}/${total} rdzeni)',
+    '249': 'Zasoby systemu',
+    '250':
+      'Krytycznie mało RAM: ${summary}. Zatrzymaj inne ciężkie usługi lub zmniejsz limit peerów w Ustawieniach.',
+    '251': 'Krytycznie mało pamięci serwera',
+    '252': 'Wysokie zużycie pamięci: ${summary}',
+    '253': 'Wysokie obciążenie dysku (${io}): ${summary}',
+    '254': 'Wysokie obciążenie CPU: ${summary}',
+    '255': 'Odczyt zasobów systemu',
+    '256':
+      'Nie wykryto problemów (${count} drobnych ostrzeżeń w ostatnich 15m)',
+    '257':
+      'Wykryto błąd krytyczny lub brak pamięci w logach Nimbusa. Sprawdź pamięć RAM serwera i uruchom Konserwacja → Podsumowanie systemu i logów.',
+    '258':
+      'Powtarzające się błędy komunikacji z Nethermindem (${count} w 5 min). Sprawdź stan Netherminda lub uruchom Konserwacja → Podsumowanie systemu i logów.',
+    '259':
+      '${count} powtarzających się błędów w ciągu ostatnich 15 minut. Uruchom Konserwacja → Podsumowanie systemu i logów po szczegóły.',
+    '260': 'Eksplorator',
+    '261': 'Połączone peery',
+    '262':
+      'Przeglądaj połączone peery konsensusu Ethereum z flagami krajów, wykresem różnorodności klientów, podziałem TCP vs. QUIC, odznaką pomocnika społeczności oraz podziałem dom/centrum danych (GeoIP na żądanie).',
+    '263':
+      'API beacon Nimbusa nie jest jeszcze gotowe. Poczekaj, aż API konsensusu będzie gotowe, i spróbuj ponownie.',
+    '264':
+      'Brak połączonych peerów (0 / ${max}). Daj Nimbusowi chwilę na odkrycie peerów konsensusu.',
+    '265':
+      '🌍 Połączono z **${total} / ${max} peerami** w **${countries} krajach** (⬇️ ${inbound} przychodzące • ⬆️ ${outbound} wychodzące)',
+    '266':
+      '🌐 Połączono z **${total} / ${max} peerami** (⬇️ ${inbound} przychodzące • ⬆️ ${outbound} wychodzące)',
+    '267':
+      '🏅 **Pomocnik społeczności** — Oddajesz więcej połączeń przychodzących (${inbound}) niż wychodzących (${outbound}), wzmacniając Ethereum!',
+    '268':
+      '🤝 **Wspierający połączenia przychodzące** — Przyjmujesz ${inbound} połączeń przychodzących w sieci beacon Ethereum.',
+    '269':
+      '📡 **Tylko wychodzące** — Włącz publiczne IP w **Sieć węzłów** (i daj discv5 kilka minut po starcie), aby przyjmować peery przychodzące.',
+    '270': '🏠 Domowe/ISP: **${home}** • ☁️ Centrum danych: **${cloud}**',
+    '271': '⚡ Transport: **${quic} QUIC** / **${tcp} TCP**',
+    '272': '🫧 Przechowywanie PeerDAS: **${count} grup**',
+    '273': '🦄 Bohater klienta mniejszościowego',
+    '274': '🌐 Obywatel świata (${count} krajów)',
+    '275': '⚡ Pionier QUIC',
+    '276': 'Odznaki',
+    '277': 'Najczęstsze kraje',
+    '278':
+      'Wyszukiwanie GeoIP było niedostępne (offline lub limit); wyświetlanie peerów bez flag.',
+    '279': 'Różnorodność klientów konsensusu',
+    '280': '${count} różnych klientów',
+    '281':
+      'Uruchamianie Nimbusa wzmacnia różnorodność klientów konsensusu Ethereum.',
+    '282': 'Połączone peery (${count})',
+    '283':
+      'Flaga, lokalizacja, klient konsensusu, OS/arch, kierunek, transport (TCP/QUIC), typ hosta i adres.',
+    '284': 'Twój rekord ENR',
+    '285': 'Rekord Ethereum Node Record rozgłaszający twój węzeł w discv5.',
+    '286': 'Twoje Peer ID',
+    '287': 'Trwała tożsamość libp2p twojego węzła beacon Nimbus.',
+    '288': 'Puls Beacon',
+    '289':
+      'Sprawdź finalizację łańcucha Beacon, żywotność epoki, komitet synchronizacji, bloby PeerDAS, ścianę graffiti walidatorów, radar slashingu i szybkość weryfikacji BLS — w 100% z własnego węzła.',
+    '290':
+      'API konsensusu nie jest jeszcze gotowe. Poczekaj na uruchomienie Nimbusa i spróbuj ponownie.',
+    '291':
+      'Nimbus nie ma jeszcze zsynchronizowanego slotu głowy. Poczekaj na postęp synchronizacji i spróbuj ponownie.',
+    '292':
+      'Nimbus jest w trakcie synchronizacji — pokazuję statystyki dla aktualnej głowy beacon.',
+    '293':
+      'Konsensus jest na szczycie łańcucha; oczekiwanie na zakończenie synchronizacji Netherminda.',
+    '294': '✅ Finalizacja prawidłowa (${epochs} epok za głową)',
+    '295': '⚠️ Opóźnienie finalizacji (${epochs} epok za głową)',
+    '296': 'Slot',
+    '297': 'Epoka',
+    '298': 'Fork',
+    '299': 'Dzień łańcucha Beacon',
+    '300': 'Uzasadniona',
+    '301': 'Sfinalizowana',
+    '302': 'Łączne depozyty',
+    '303': 'Tętno i finalizacja łańcucha Beacon',
+    '304': 'Postęp epoki',
+    '305': 'Żywotność epoki i komitet synchronizacji',
+    '306': 'Ostatnie sloty (${count})',
+    '307': 'zaproponowane',
+    '308': 'śr. w sesji',
+    '309': 'Komitet synchronizacji',
+    '310': 'Ostatni blok',
+    '311': 'blobów',
+    '312': 'Razem w sesji',
+    '313': 'zweryfikowanych blobów',
+    '314': 'PeerDAS Custody',
+    '315': 'grup',
+    '316': 'Bloby i PeerDAS Custody',
+    '317': 'Ściana graffiti walidatorów',
+    '318': 'Radar walidatorów i slashingu',
+    '319': 'Slashingi',
+    '320': 'zaobserwowane w tej sesji',
+    '321': 'w puli gossip',
+    '322': 'Dobrowolne wyjścia',
+    '323': 'ta sesja',
+    '324': 'w puli',
+    '325': 'Wyniki konsensusu twojego węzła',
+    '326': 'Czas działania',
+    '327': 'Zaobserwowane sloty',
+    '328': 'Zweryfikowane bloki',
+    '329': 'Pominięte sloty',
+    '330': 'Przetworzone atestacje',
+    '331': 'Zweryfikowane bloby',
+    '332': 'Szybkość kryptograficzna',
+    '333': 'Ostatnie bloki Beacon (${count})',
+    '334':
+      'Slot, blok wykonania, indeks proponującego, bloby L2, komitet synchronizacji, czasy BLS/stanu i graffiti.',
+    '335': 'Tożsamość klienta Beacon',
   },
   fr_FR: {
     '98': 'Réseau de pairs',
@@ -1016,5 +1551,184 @@ export default {
       'Charge élevée du serveur détectée (${count} créneaux retardés en 5 min). Vérifiez la charge CPU ou disque.',
     '199': 'API de consensus occupée ; nouvelle tentative…',
     '200': 'Nombre de pairs temporairement indisponible ; nouvelle tentative…',
+    '201': '${name} (indisponible)',
+    '202': 'Protection thermique',
+    '203':
+      'Protège les serveurs compacts contre la surchauffe pendant la synchronisation en limitant dynamiquement les cœurs CPU et les E/S disque de Nimbus sans redémarrage. Les changements s’appliquent immédiatement sans interrompre la synchronisation.',
+    '204': 'Automatique (Recommandé)',
+    '205': 'Faible chaleur / Silencieux',
+    '206': 'Surveillance uniquement',
+    '207':
+      'Choisissez le stockage, la synchronisation par point de contrôle, les limites de pairs et la protection thermique.',
+    '208':
+      'Accordez l’accès en lecture et écriture à un volume disponible, puis réessayez.',
+    '209':
+      'Protection thermique mise à jour immédiatement sans redémarrer Nimbus.',
+    '210': 'Résumé système et journaux',
+    '211':
+      'Afficher un résumé copiable des températures, de la limitation thermique, des ressources système et de la santé récente des journaux Nimbus.',
+    '212': '=== Diagnostics Nimbus ===',
+    '213': '=== Capteurs thermiques ===',
+    '214': 'Aucun capteur matériel de température détecté.',
+    '215': '=== Ressources système ===',
+    '216': '=== Santé des journaux ===',
+    '217':
+      'Lignes analysées : ${scanned} (bruit bénin ignoré : ${ignored}, avertissements mineurs 15m : ${warnings})',
+    '218':
+      'Copiez ou téléchargez ce résumé pour le dépannage ou le suivi de la santé du serveur.',
+    '219':
+      'Vérifier les ports locaux, les adresses activées, la découverte ENR et la passerelle sortante.',
+    '220': 'Découverte ENR annoncée : ${addresses}',
+    '221': 'ID de pair : ${peerId}',
+    '222':
+      'Espace disque critique : ${free} libres sur ${total} (${usedPct}% utilisé). Libérez de l’espace ou passez à un volume plus grand.',
+    '223': 'Espace disque critique Nimbus',
+    '224':
+      '${free} libres sur ${total} (${usedPct}% utilisé — faible ; envisagez de libérer de l’espace ou d’utiliser un volume plus grand)',
+    '225': 'Espace disque faible Nimbus',
+    '226': '${free} libres sur ${total} (${usedPct}% utilisé)',
+    '227': 'API de consensus prête (${version})',
+    '228': 'API d’exécution connectée (${endpoint})',
+    '229': 'Moteur d’exécution hors ligne — en attente de Nethermind',
+    '230': 'limité thermiquement',
+    '231':
+      'Synchronisé au créneau ${slot} (remplissage de l’historique : ${percent}%, ~${eta} restant)',
+    '232':
+      'Synchronisé au créneau ${slot} (époque ${epoch} • finalisée ${finalized})',
+    '233': 'Synchronisé au créneau ${slot} (époque ${epoch})',
+    '234': '0 / ${max} pairs — recherche de pairs',
+    '235':
+      '${total} / ${max} (entrants : ${inbound}, sortants : ${outbound} — peu de pairs)',
+    '236': '${total} / ${max} (entrants : ${inbound}, sortants : ${outbound})',
+    '237': 'Température',
+    '238':
+      'Capteurs indisponibles • Mode faible chaleur actif (${allowed}/${total} cœurs)',
+    '239': 'Capteurs de température indisponibles sur ce matériel',
+    '240':
+      'Surchauffe du serveur (${temps}). Activez la protection thermique automatique dans Paramètres ou améliorez le refroidissement.',
+    '241':
+      'Surchauffe du serveur (${temps}). Nimbus est fortement limité (${allowed}/${total} cœurs, E/S au repos). Vérifiez la ventilation et le refroidissement.',
+    '242': 'Surchauffe du serveur',
+    '243':
+      'Surchauffe ! ${temps} — Activez la protection thermique automatique dans Paramètres ou vérifiez le refroidissement',
+    '244':
+      'Surchauffe ! ${temps} — Limitation forte (${allowed}/${total} cœurs, E/S au repos) ; vérifiez ventilation/refroidissement',
+    '245':
+      '${temps} — Limitation thermique forte (${allowed}/${total} cœurs, E/S au repos) pour refroidir',
+    '246':
+      '${temps} — Auto-limité (${allowed}/${total} cœurs, basse priorité) pour refroidir',
+    '247':
+      '${temps} — Température élevée (limitation automatique désactivée dans Paramètres)',
+    '248': '${temps} • Mode faible chaleur (${allowed}/${total} cœurs)',
+    '249': 'Ressources système',
+    '250':
+      'RAM critique : ${summary}. Arrêtez d’autres services lourds ou réduisez la limite de pairs dans Paramètres.',
+    '251': 'Mémoire serveur critique',
+    '252': 'Utilisation mémoire élevée : ${summary}',
+    '253': 'Charge disque élevée (${io}) : ${summary}',
+    '254': 'Charge CPU élevée : ${summary}',
+    '255': 'Lecture des ressources système',
+    '256':
+      'Aucun problème détecté (${count} avertissement(s) mineur(s) sur les 15 dernières min)',
+    '257':
+      'Erreur critique ou manque de mémoire détecté dans les journaux Nimbus. Vérifiez la RAM du serveur et exécutez Maintenance → Résumé système et journaux.',
+    '258':
+      'Erreurs répétées de communication avec Nethermind (${count} en 5 min). Vérifiez l’état de Nethermind ou exécutez Maintenance → Résumé système et journaux.',
+    '259':
+      '${count} erreurs récurrentes au cours des 15 dernières minutes. Exécutez Maintenance → Résumé système et journaux pour plus de détails.',
+    '260': 'Explorateur',
+    '261': 'Pairs connectés',
+    '262':
+      'Explorez vos pairs de consensus Ethereum en direct avec drapeaux, graphique de diversité des clients, répartition TCP vs. QUIC, badge communautaire et résidentiel vs. centre de données (GeoIP à la demande).',
+    '263':
+      'L’API beacon Nimbus n’est pas encore prête. Attendez que l’API de consensus soit prête puis réessayez.',
+    '264':
+      'Aucun pair connecté pour l’instant (0 / ${max}). Laissez à Nimbus un instant pour découvrir des pairs de consensus.',
+    '265':
+      '🌍 Connecté à **${total} / ${max} pairs** dans **${countries} pays** (⬇️ ${inbound} entrants • ⬆️ ${outbound} sortants)',
+    '266':
+      '🌐 Connecté à **${total} / ${max} pairs** (⬇️ ${inbound} entrants • ⬆️ ${outbound} sortants)',
+    '267':
+      '🏅 **Contributeur communautaire** — Vous offrez plus de connexions entrantes (${inbound}) que sortantes (${outbound}) pour renforcer Ethereum !',
+    '268':
+      '🤝 **Relais entrant** — Accepte ${inbound} pair(s) entrant(s) sur le réseau beacon Ethereum.',
+    '269':
+      '📡 **Sortant uniquement** — Activez une IP publique dans **Réseau de pairs** (et laissez quelques minutes à discv5 après le démarrage) pour accepter les pairs entrants.',
+    '270':
+      '🏠 Résidentiel/FAI : **${home}** • ☁️ Centre de données : **${cloud}**',
+    '271': '⚡ Transport : **${quic} QUIC** / **${tcp} TCP**',
+    '272': '🫧 Garde PeerDAS : **${count} groupes**',
+    '273': '🦄 Héros client minoritaire',
+    '274': '🌐 Citoyen du monde (${count} pays)',
+    '275': '⚡ Pionnier QUIC',
+    '276': 'Badges',
+    '277': 'Principaux pays',
+    '278':
+      'La recherche GeoIP était indisponible (hors ligne ou limitée) ; affichage des pairs sans drapeaux.',
+    '279': 'Diversité des clients de consensus',
+    '280': '${count} clients distincts',
+    '281':
+      'Exécuter Nimbus renforce la diversité des clients de consensus d’Ethereum.',
+    '282': 'Pairs connectés (${count})',
+    '283':
+      'Drapeau, localisation, client de consensus, OS/arch, direction, transport (TCP/QUIC), type d’hôte et adresse.',
+    '284': 'Votre ENR de nœud',
+    '285': 'Enregistrement ENR annonçant votre nœud de consensus sur discv5.',
+    '286': 'Votre ID de pair',
+    '287': 'Identité libp2p persistante de votre nœud beacon Nimbus.',
+    '288': 'Pouls Beacon',
+    '289':
+      'Consultez la finalité de la chaîne Beacon, la vivacité d’époque, le comité de synchronisation, les blobs PeerDAS, le mur de graffitis des validateurs, le radar de slashing et votre bilan BLS — 100 % depuis votre propre nœud.',
+    '290':
+      'L’API de consensus n’est pas encore prête. Attendez le démarrage de Nimbus et réessayez.',
+    '291':
+      'Nimbus n’a pas encore de créneau de tête synchronisé. Attendez l’avancement de la synchronisation et réessayez.',
+    '292':
+      'Nimbus est en cours de synchronisation — affichage des statistiques à la tête beacon actuelle.',
+    '293':
+      'Le consensus est à la tête ; en attente de la fin de synchronisation de Nethermind.',
+    '294': '✅ Finalisation normale (${epochs} époques derrière)',
+    '295': '⚠️ Finalité en retard (${epochs} époques derrière)',
+    '296': 'Créneau',
+    '297': 'Époque',
+    '298': 'Fork',
+    '299': 'Jour de la chaîne Beacon',
+    '300': 'Justifiée',
+    '301': 'Finalisée',
+    '302': 'Dépôts totaux',
+    '303': 'Battement et finalité de la chaîne Beacon',
+    '304': 'Progression de l’époque',
+    '305': 'Vivacité d’époque et comité de synchronisation',
+    '306': 'Créneaux récents (${count})',
+    '307': 'proposés',
+    '308': 'moy. session',
+    '309': 'Comité de synchronisation',
+    '310': 'Dernier bloc',
+    '311': 'blobs',
+    '312': 'Total session',
+    '313': 'blobs vérifiés',
+    '314': 'Garde PeerDAS',
+    '315': 'groupes',
+    '316': 'Blobs et garde PeerDAS',
+    '317': 'Mur de graffitis des validateurs',
+    '318': 'Radar validateurs et slashing',
+    '319': 'Slashings',
+    '320': 'observés cette session',
+    '321': 'dans le pool gossip',
+    '322': 'Sorties volontaires',
+    '323': 'cette session',
+    '324': 'dans le pool',
+    '325': 'Bilan de consensus de votre nœud',
+    '326': 'Disponibilité',
+    '327': 'Créneaux observés',
+    '328': 'Blocs vérifiés',
+    '329': 'Créneaux manqués',
+    '330': 'Attestations traitées',
+    '331': 'Blobs vérifiés',
+    '332': 'Vitesse cryptographique',
+    '333': 'Blocs Beacon récents (${count})',
+    '334':
+      'Créneau, bloc d’exécution, proposeur, blobs L2, comité de synchronisation, temps BLS/état et graffiti.',
+    '335': 'Identité du client Beacon',
   },
 } satisfies Record<string, LangDict>
