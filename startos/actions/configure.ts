@@ -40,12 +40,12 @@ function buildResourceWarning(): string {
   }
   if (isPreferredRam()) {
     return i18n(
-      'This server has ~${total} RAM and runs without swap. Nimbus uses ~5 GiB RAM on its own (~11–16 GiB combined with Nethermind in Shared/Minimal mode); plan for a fast 2 TB+ SSD for the full Ethereum stack (150 GiB+ for Nimbus alone).',
+      'This server has ~${total} RAM and runs without swap. Nimbus uses ~5 GiB RAM on its own (~12–16 GiB combined with Nethermind in Shared Server mode); plan for a fast 2 TB+ SSD for the full Ethereum stack (150 GiB+ for Nimbus alone).',
       { total },
     )
   }
   return i18n(
-    'This server has ~${total} RAM and runs without swap. Nimbus uses ~5 GiB RAM alongside Nethermind (~11–16 GiB combined in Shared/Minimal mode — 32 GB is the practical minimum; 64 GB preferred if running Bitcoin, Mempool, and other heavy services) and requires a fast 2 TB+ SSD for the full Ethereum stack (150 GiB+ for Nimbus alone).',
+    'This server has ~${total} RAM and runs without swap. Nimbus uses ~5 GiB RAM alongside Nethermind (~12–16 GiB combined in Shared Server mode — 32 GB is the practical minimum; 64 GB preferred if running Bitcoin, Mempool, and other heavy services) and requires a fast 2 TB+ SSD for the full Ethereum stack (150 GiB+ for Nimbus alone).',
     { total },
   )
 }

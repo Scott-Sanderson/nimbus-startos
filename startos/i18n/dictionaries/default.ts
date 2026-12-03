@@ -336,8 +336,8 @@ const dict = {
   'Recent Beacon Blocks (${count})': 333,
   'Slot, execution block, proposer index, L2 blobs, sync committee, BLS/state verification timing, and validator graffiti.': 334,
   'Beacon Client Identity': 335,
-  'This server has ~${total} RAM and runs without swap. Nimbus uses ~5 GiB RAM on its own (~11–16 GiB combined with Nethermind in Shared/Minimal mode); plan for a fast 2 TB+ SSD for the full Ethereum stack (150 GiB+ for Nimbus alone).': 336,
-  'This server has ~${total} RAM and runs without swap. Nimbus uses ~5 GiB RAM alongside Nethermind (~11–16 GiB combined in Shared/Minimal mode — 32 GB is the practical minimum; 64 GB preferred if running Bitcoin, Mempool, and other heavy services) and requires a fast 2 TB+ SSD for the full Ethereum stack (150 GiB+ for Nimbus alone).': 337,
+  'This server has ~${total} RAM and runs without swap. Nimbus uses ~5 GiB RAM on its own (~12–16 GiB combined with Nethermind in Shared Server mode); plan for a fast 2 TB+ SSD for the full Ethereum stack (150 GiB+ for Nimbus alone).': 336,
+  'This server has ~${total} RAM and runs without swap. Nimbus uses ~5 GiB RAM alongside Nethermind (~12–16 GiB combined in Shared Server mode — 32 GB is the practical minimum; 64 GB preferred if running Bitcoin, Mempool, and other heavy services) and requires a fast 2 TB+ SSD for the full Ethereum stack (150 GiB+ for Nimbus alone).': 337,
 } as const
 export type I18nKey = keyof typeof dict
 export type LangDict = Record<(typeof dict)[I18nKey], string>

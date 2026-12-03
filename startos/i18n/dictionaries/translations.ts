@@ -436,9 +436,9 @@ export default {
       'Ranura, bloque de ejecución, proponente, blobs L2, comité de sincronización, tiempos BLS/estado y grafiti.',
     '335': 'Identidad del cliente Beacon',
     '336':
-      'Este servidor tiene ~${total} de RAM y funciona sin swap. Nimbus usa ~5 GiB de RAM por sí solo (~11–16 GiB combinados con Nethermind en modo Compartido/Mínimo); planifique un SSD rápido de 2 TB+ para la pila completa de Ethereum (150 GiB+ solo para Nimbus).',
+      'Este servidor tiene ~${total} de RAM y funciona sin swap. Nimbus usa ~5 GiB de RAM por sí solo (~12–16 GiB combinados con Nethermind en modo Servidor compartido); planifique un SSD rápido de 2 TB+ para la pila completa de Ethereum (150 GiB+ solo para Nimbus).',
     '337':
-      'Este servidor tiene ~${total} de RAM y funciona sin swap. Nimbus usa ~5 GiB de RAM junto con Nethermind (~11–16 GiB combinados en modo Compartido/Mínimo; 32 GB es el mínimo práctico y 64 GB son recomendables si ejecuta Bitcoin, Mempool y otros servicios pesados) y requiere un SSD rápido de 2 TB+ para la pila completa de Ethereum (150 GiB+ solo para Nimbus).',
+      'Este servidor tiene ~${total} de RAM y funciona sin swap. Nimbus usa ~5 GiB de RAM junto con Nethermind (~12–16 GiB combinados en modo Servidor compartido; 32 GB es el mínimo práctico y 64 GB son recomendables si ejecuta Bitcoin, Mempool y otros servicios pesados) y requiere un SSD rápido de 2 TB+ para la pila completa de Ethereum (150 GiB+ solo para Nimbus).',
   },
   de_DE: {
     '98': 'Peer-Netzwerk',
@@ -871,9 +871,9 @@ export default {
       'Slot, Ausführungsblock, Proposer-Index, L2-Blobs, Sync-Komitee, BLS-/Zustandsprüfung und Graffiti.',
     '335': 'Beacon-Client-Identität',
     '336':
-      'Dieser Server hat ~${total} RAM und läuft ohne Swap. Nimbus benötigt allein ~5 GiB RAM (~11–16 GiB zusammen mit Nethermind im Modus Geteilt/Minimal); planen Sie eine schnelle 2-TB+-SSD für den gesamten Ethereum-Stack ein (150 GiB+ allein für Nimbus).',
+      'Dieser Server hat ~${total} RAM und läuft ohne Swap. Nimbus benötigt allein ~5 GiB RAM (~12–16 GiB zusammen mit Nethermind im Modus Geteilter Server); planen Sie eine schnelle 2-TB+-SSD für den gesamten Ethereum-Stack ein (150 GiB+ allein für Nimbus).',
     '337':
-      'Dieser Server hat ~${total} RAM und läuft ohne Swap. Nimbus benötigt ~5 GiB RAM neben Nethermind (~11–16 GiB zusammen im Modus Geteilt/Minimal — 32 GB sind das praktische Minimum; 64 GB bevorzugt bei parallelem Betrieb mit Bitcoin, Mempool und anderen schweren Diensten) und erfordert eine schnelle 2-TB+-SSD für den gesamten Ethereum-Stack (150 GiB+ allein für Nimbus).',
+      'Dieser Server hat ~${total} RAM und läuft ohne Swap. Nimbus benötigt ~5 GiB RAM neben Nethermind (~12–16 GiB zusammen im Modus Geteilter Server — 32 GB sind das praktische Minimum; 64 GB bevorzugt bei parallelem Betrieb mit Bitcoin, Mempool und anderen schweren Diensten) und erfordert eine schnelle 2-TB+-SSD für den gesamten Ethereum-Stack (150 GiB+ allein für Nimbus).',
   },
   pl_PL: {
     '98': 'Sieć węzłów',
@@ -1305,9 +1305,9 @@ export default {
       'Slot, blok wykonania, indeks proponującego, bloby L2, komitet synchronizacji, czasy BLS/stanu i graffiti.',
     '335': 'Tożsamość klienta Beacon',
     '336':
-      'Ten serwer ma ~${total} RAM i działa bez swapu. Nimbus zużywa samodzielnie ~5 GiB RAM (~11–16 GiB łącznie z Nethermind w trybie Współdzielony/Minimalny); zaplanuj szybki dysk SSD 2 TB+ dla całego stosu Ethereum (150 GiB+ dla samego Nimbusa).',
+      'Ten serwer ma ~${total} RAM i działa bez swapu. Nimbus zużywa samodzielnie ~5 GiB RAM (~12–16 GiB łącznie z Nethermind w trybie Współdzielony serwer); zaplanuj szybki dysk SSD 2 TB+ dla całego stosu Ethereum (150 GiB+ dla samego Nimbusa).',
     '337':
-      'Ten serwer ma ~${total} RAM i działa bez swapu. Nimbus zużywa ~5 GiB RAM obok Nethermind (~11–16 GiB łącznie w trybie Współdzielony/Minimalny — 32 GB to praktyczne minimum; zalecane 64 GB przy Bitcoin, Mempool i innych ciężkich usługach) i wymaga szybkiego SSD 2 TB+ dla całego stosu Ethereum (150 GiB+ dla samego Nimbusa).',
+      'Ten serwer ma ~${total} RAM i działa bez swapu. Nimbus zużywa ~5 GiB RAM obok Nethermind (~12–16 GiB łącznie w trybie Współdzielony serwer — 32 GB to praktyczne minimum; zalecane 64 GB przy Bitcoin, Mempool i innych ciężkich usługach) i wymaga szybkiego SSD 2 TB+ dla całego stosu Ethereum (150 GiB+ dla samego Nimbusa).',
   },
   fr_FR: {
     '98': 'Réseau de pairs',
@@ -1743,8 +1743,8 @@ export default {
       'Créneau, bloc d’exécution, proposeur, blobs L2, comité de synchronisation, temps BLS/état et graffiti.',
     '335': 'Identité du client Beacon',
     '336':
-      'Ce serveur dispose de ~${total} de RAM et fonctionne sans swap. Nimbus utilise ~5 Gio de RAM seul (~11–16 Gio combinés avec Nethermind en mode Partagé/Minimal) ; prévoyez un SSD rapide de 2 To+ pour la pile Ethereum complète (150 Gio+ pour Nimbus seul).',
+      'Ce serveur dispose de ~${total} de RAM et fonctionne sans swap. Nimbus utilise ~5 Gio de RAM seul (~12–16 Gio combinés avec Nethermind en mode Serveur partagé) ; prévoyez un SSD rapide de 2 To+ pour la pile Ethereum complète (150 Gio+ pour Nimbus seul).',
     '337':
-      'Ce serveur dispose de ~${total} de RAM et fonctionne sans swap. Nimbus utilise ~5 Gio de RAM avec Nethermind (~11–16 Gio combinés en mode Partagé/Minimal — 32 Go est le minimum pratique ; 64 Go recommandés avec Bitcoin, Mempool et d’autres services lourds) et nécessite un SSD rapide de 2 To+ pour la pile Ethereum complète (150 Gio+ pour Nimbus seul).',
+      'Ce serveur dispose de ~${total} de RAM et fonctionne sans swap. Nimbus utilise ~5 Gio de RAM avec Nethermind (~12–16 Gio combinés en mode Serveur partagé — 32 Go est le minimum pratique ; 64 Go recommandés avec Bitcoin, Mempool et d’autres services lourds) et nécessite un SSD rapide de 2 To+ pour la pile Ethereum complète (150 Gio+ pour Nimbus seul).',
   },
 } satisfies Record<string, LangDict>
