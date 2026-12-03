@@ -7,12 +7,14 @@ export const seed = sdk.setupOnInit(async (effects) => {
   await storeJson.merge(effects, {})
 })
 export const watchStorage = sdk.setupOnInit(async (effects) => {
-  const store = await storeJson.read().const(effects)
+  const storage = await storeJson.read((s) => s.storage).const(effects)
   const grants = await sdk.getSharedVolumes(effects).const()
-  if (!storageReady(store?.storage, grants))
+  if (storageReady(storage, grants))
+    await sdk.action.clearTask(effects, 'nimbus:configure')
+  else
     await sdk.action.createOwnTask(effects, configure, 'critical', {
       reason: i18n(
-        'Choose writable blockchain storage (150 GiB+ for Nimbus; 2 TB+ SSD recommended with Nethermind) before starting Nimbus. Ethereum Mainnet requires 32 GB+ RAM (64 GB preferred); review the RAM warning in Settings.',
+        'Choose writable blockchain storage (150 GiB+ for Nimbus; a 2 TB+ SSD is recommended for the full Ethereum stack) before starting Nimbus. 32 GB of RAM is the recommended minimum for Ethereum Mainnet.',
       ),
     })
 })

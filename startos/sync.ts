@@ -1,16 +1,11 @@
+import { LineSplitter, asObject } from './utils'
+
 export type SyncState =
   | 'synced'
   | 'optimistic'
   | 'syncing'
-  | 'waiting-consensus'
   | 'waiting-execution'
   | 'unknown'
-
-export function asObject(value: unknown): Record<string, unknown> | null {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null
-}
 
 export function consensusSyncState(value: unknown): SyncState {
   const status = asObject(value)
@@ -70,7 +65,7 @@ export function parseNimbusVersionLabel(value: unknown): string | null {
   const data = asObject(value)
   const raw = typeof data?.version === 'string' ? data.version.trim() : ''
   if (!raw) return null
-  // "Nimbus/v26.10.2-0abc0d-stateofus" -> "Nimbus v26.10.2"
+  // "Nimbus/v1.2.3-0abc0d-stateofus" -> "Nimbus v1.2.3"
   const m = /^Nimbus\/(v[\d.]+)/i.exec(raw)
   return m ? `Nimbus ${m[1]}` : raw.split('-')[0] || null
 }
@@ -113,14 +108,11 @@ export type ConsensusSlotTelemetry = {
   slot: number | null
   epoch: number | null
   finalizedEpoch: number | null
-  lastBlockNumber: number | null
   updatedAt: number
 }
 
-const ANSI_RE = /\x1b\[[0-9;]*[a-zA-Z]/g
-
 function formatCompactEta(raw: string): string {
-  // Nimbus formats ETA like "18d02h43m", "19h01m", "42m10s", "15s".
+  // Nimbus prints ETAs like "18d02h43m"; keep the two leading non-zero units.
   const parts: string[] = []
   for (const [, num, unit] of raw.matchAll(/(\d+)([dhms])/g)) {
     const n = Number(num)
@@ -146,27 +138,16 @@ function parseProgressDetail(
 }
 
 export class ConsensusLogTracker {
-  private buffer = ''
+  private lines = new LineSplitter()
   private latest: LogSyncSnapshot | null = null
   private updatedAt = 0
   private slot: number | null = null
   private epoch: number | null = null
   private finalizedEpoch: number | null = null
-  private lastBlockNumber: number | null = null
   private telemetryUpdatedAt = 0
 
   feed(chunk: string | Buffer): void {
-    this.buffer += (typeof chunk === 'string' ? chunk : chunk.toString('utf8'))
-      .replace(ANSI_RE, '')
-      .replace(/\r/g, '\n')
-    let idx = this.buffer.indexOf('\n')
-    while (idx !== -1) {
-      const line = this.buffer.slice(0, idx)
-      this.buffer = this.buffer.slice(idx + 1)
-      this.parseLine(line)
-      idx = this.buffer.indexOf('\n')
-    }
-    if (this.buffer.length > 4096) this.buffer = this.buffer.slice(-2048)
+    for (const line of this.lines.feed(chunk)) this.parseLine(line)
   }
 
   current(now = Date.now()): LogSyncSnapshot | null {
@@ -181,24 +162,11 @@ export class ConsensusLogTracker {
       slot: this.slot,
       epoch: this.epoch,
       finalizedEpoch: this.finalizedEpoch,
-      lastBlockNumber: this.lastBlockNumber,
       updatedAt: this.telemetryUpdatedAt,
     }
   }
 
   private parseLine(line: string): void {
-    if (line.includes('Block resolved')) {
-      const blkMatch = /\bblock_number:\s*(\d+)/.exec(line)
-      if (blkMatch) {
-        const n = Number(blkMatch[1])
-        if (Number.isSafeInteger(n) && n > 0) {
-          this.lastBlockNumber = n
-          this.telemetryUpdatedAt = Date.now()
-        }
-      }
-      return
-    }
-
     if (!line.includes('Slot start')) return
 
     const now = Date.now()
@@ -259,4 +227,24 @@ export class ConsensusLogTracker {
     const detail = parseProgressDetail(raw)
     return detail ? { stage: 'forward', ...detail } : null
   }
+}
+
+export function parseNimbusDurationMs(raw: string): number | null {
+  let totalMs = 0
+  let matched = false
+  for (const [, numStr, unit] of raw.matchAll(
+    /(\d+(?:\.\d+)?)(ns|us|ms|s|m|h|d)/g,
+  )) {
+    matched = true
+    const n = Number(numStr)
+    if (!Number.isFinite(n)) return null
+    if (unit === 'd') totalMs += n * 86_400_000
+    else if (unit === 'h') totalMs += n * 3_600_000
+    else if (unit === 'm') totalMs += n * 60_000
+    else if (unit === 's') totalMs += n * 1_000
+    else if (unit === 'ms') totalMs += n
+    else if (unit === 'us') totalMs += n / 1_000
+    else if (unit === 'ns') totalMs += n / 1_000_000
+  }
+  return matched ? totalMs : null
 }

@@ -6,49 +6,23 @@ import {
   BEACON_API_PORT,
   CHECKPOINT_PROVIDERS,
   CHECKPOINT_PROVIDER_VALUES,
-  CheckpointProviderKey,
   DEFAULT_P2P_PORT,
-  LEGACY_PEER_HOST_ID,
-  LEGACY_QUIC_HOST_ID,
+  DEFAULT_PEERS,
   LOCAL_STORAGE_ID,
+  MAX_PEERS,
   NIMBUS_MIN_DISK_BYTES,
   PEER_RANGE_HOST_ID,
-  adjacentPeerPorts,
-  computeResourceBudget,
+  PREFERRED_RAM_BYTES,
   findCheckpointProviderKey,
   formatStorageSize,
-  isLowRam,
-  isPreferredRam,
   localDiskUsage,
-  peerRangeStart,
+  quicPort,
   validateBlockRoot,
   validateCheckpointUrl,
 } from '../utils'
 
 const { InputSpec, Value, Variants } = sdk
 const unset = '__choose__'
-
-function buildResourceWarning(): string {
-  // StartOS reserves ~1 GiB below host MemTotal for the OS/host.
-  const total = formatStorageSize(totalmem() + 1024 ** 3)
-
-  if (isLowRam()) {
-    return i18n(
-      'This server has ~${total} RAM and runs without swap. Running Nimbus (~5 GiB) alongside Nethermind requires 32 GB RAM minimum (64 GB preferred) and a 2 TB+ SSD for the full Ethereum stack. Running below 32 GB RAM risks OOM crashes — keep peer limits low and stop all other heavy services.',
-      { total },
-    )
-  }
-  if (isPreferredRam()) {
-    return i18n(
-      'This server has ~${total} RAM and runs without swap. Nimbus uses ~5 GiB RAM on its own (~12–16 GiB combined with Nethermind in Shared Server mode); plan for a fast 2 TB+ SSD for the full Ethereum stack (150 GiB+ for Nimbus alone).',
-      { total },
-    )
-  }
-  return i18n(
-    'This server has ~${total} RAM and runs without swap. Nimbus uses ~5 GiB RAM alongside Nethermind (~12–16 GiB combined in Shared Server mode — 32 GB is the practical minimum; 64 GB preferred if running Bitcoin, Mempool, and other heavy services) and requires a fast 2 TB+ SSD for the full Ethereum stack (150 GiB+ for Nimbus alone).',
-    { total },
-  )
-}
 
 const trustedBlockRootField = Value.text({
   name: i18n('Trusted block root (optional)'),
@@ -90,7 +64,13 @@ const inputSpec = InputSpec.of({
       description: i18n(
         'Grant read/write access to a shared volume in System Shared Volumes before selecting it. Mainnet pruned consensus needs at least 150 GiB (2 TB+ SSD recommended for the full stack with Nethermind). Changing storage does not move existing data.',
       ),
-      warning: null,
+      warning:
+        totalmem() >= PREFERRED_RAM_BYTES
+          ? null
+          : i18n(
+              'This server has about ${total} of RAM and runs without swap. Nimbus uses about 5 GiB on its own; 32 GB of RAM is the recommended minimum alongside its execution client (64 GB if you also run Bitcoin, Mempool, or other heavy services), with a fast 2 TB+ SSD for the full Ethereum stack (150 GiB+ for Nimbus alone).',
+              { total: formatStorageSize(totalmem() + 1024 ** 3) },
+            ),
       default: unset,
       values,
       disabled: false,
@@ -100,7 +80,7 @@ const inputSpec = InputSpec.of({
   checkpointSync: Value.union({
     name: i18n('Initial checkpoint sync'),
     description: i18n(
-      'Used when initializing an empty consensus database so Nimbus syncs in minutes instead of weeks. To re-sync an existing database from a checkpoint, stop Nimbus and run Maintenance → Checkpoint Sync.',
+      'Used when initializing an empty consensus database so Nimbus syncs in minutes instead of weeks. To re-sync an existing database from a checkpoint, stop Nimbus and run Maintenance → Reset Consensus Database.',
     ),
     default: 'provider',
     variants: Variants.of({
@@ -142,7 +122,7 @@ const inputSpec = InputSpec.of({
   consensusPort: Value.number({
     name: i18n('Consensus peer port'),
     description: i18n(
-      'TCP and UDP peer port. QUIC automatically uses the next port (+1). Changing this port resets the public address selection and restarts Nimbus.',
+      'TCP and UDP port for Peer Network; QUIC uses the next port (+1). Nimbus advertises these ports to peers, so change them only if another service already uses them. Changing the port resets the public address selection on Peer Network and restarts Nimbus.',
     ),
     required: true,
     default: DEFAULT_P2P_PORT,
@@ -153,37 +133,16 @@ const inputSpec = InputSpec.of({
     units: null,
   }),
 
-  consensusPeers: Value.dynamicNumber(async () => {
-    const { defaultPeers, maxPeersLimit } = computeResourceBudget()
-    return {
-      name: i18n('Target consensus peers'),
-      description: i18n(
-        'Higher peer limits use more RAM and bandwidth. Capped at 100 on devices with less than 32 GB of RAM.',
-      ),
-      warning: null,
-      placeholder: null,
-      required: true,
-      default: defaultPeers,
-      min: 50,
-      max: maxPeersLimit,
-      integer: true,
-      step: 1,
-      units: null,
-      disabled: false,
-    }
-  }),
-
-  thermalProtection: Value.select({
-    name: i18n('Thermal protection'),
-    description: i18n(
-      'Protects compact servers from overheating during sync by dynamically throttling Nimbus CPU cores and disk I/O without restarting. Changes apply immediately without interrupting sync.',
-    ),
-    default: 'auto',
-    values: {
-      auto: i18n('Automatic (Recommended)'),
-      quiet: i18n('Low Heat / Quiet'),
-      off: i18n('Monitoring Only'),
-    },
+  consensusPeers: Value.number({
+    name: i18n('Target consensus peers'),
+    description: i18n('Higher peer limits use more RAM and bandwidth.'),
+    required: true,
+    default: DEFAULT_PEERS,
+    min: 50,
+    max: MAX_PEERS,
+    integer: true,
+    step: 1,
+    units: null,
   }),
 })
 
@@ -192,9 +151,9 @@ export const configure = sdk.Action.withInput(
   async () => ({
     name: i18n('Settings'),
     description: i18n(
-      'Choose storage, checkpoint sync, peer limits, and thermal protection.',
+      'Choose storage, checkpoint sync, the peer port, and the peer limit.',
     ),
-    warning: buildResourceWarning(),
+    warning: null,
     allowedStatuses: 'any',
     group: i18n('Configuration'),
     visibility: 'enabled',
@@ -203,14 +162,11 @@ export const configure = sdk.Action.withInput(
   async () => {
     const store = await storeJson.read().once()
     if (!store) return undefined
-    const { maxPeersLimit } = computeResourceBudget()
     const preset = store.checkpointUrl
       ? findCheckpointProviderKey(store.checkpointUrl)
       : null
     const trustedBlockRoot = store.trustedBlockRoot || null
-    // On a fresh unconfigured install (storage === null), prefill the
-    // recommended community checkpoint sync; on an existing install that
-    // explicitly left checkpointUrl blank, reflect 'genesis'.
+    // An empty checkpointUrl means genesis once storage has been chosen.
     const checkpointSync = preset
       ? {
           selection: 'provider' as const,
@@ -231,22 +187,27 @@ export const configure = sdk.Action.withInput(
     return {
       storage: store.storage ?? unset,
       checkpointSync,
-      consensusPort: Math.min(store.consensusPort, 65534),
-      consensusPeers: Math.min(store.consensusPeers, maxPeersLimit),
-      thermalProtection: store.thermalProtection,
+      consensusPort: store.consensusPort,
+      consensusPeers: store.consensusPeers,
     }
   },
   async ({ effects, input }) => {
     if (input.storage === unset)
       throw new Error(i18n('Choose a storage location.'))
 
+    const previous = await storeJson.read().once()
+
     if (input.storage === LOCAL_STORAGE_ID) {
       const disk = await localDiskUsage()
-      if (disk && disk.total < NIMBUS_MIN_DISK_BYTES) {
+      if (
+        previous?.storage !== LOCAL_STORAGE_ID &&
+        disk &&
+        disk.available < NIMBUS_MIN_DISK_BYTES
+      ) {
         throw new Error(
           i18n(
-            'The StartOS data drive (${total}) is too small for Ethereum Mainnet consensus (at least 150 GiB required). Grant and select a larger shared volume instead.',
-            { total: formatStorageSize(disk.total) },
+            'The StartOS data drive has only ${free} free; Ethereum Mainnet consensus needs at least 150 GiB. Free up space, or grant and select a larger shared volume instead.',
+            { free: formatStorageSize(disk.available) },
           ),
         )
       }
@@ -261,8 +222,10 @@ export const configure = sdk.Action.withInput(
     }
 
     const consensusPort = input.consensusPort
-    const quicPort = consensusPort + 1
-    if (consensusPort === BEACON_API_PORT || quicPort === BEACON_API_PORT)
+    if (
+      consensusPort === BEACON_API_PORT ||
+      quicPort(consensusPort) === BEACON_API_PORT
+    )
       throw new Error(
         i18n('Peer and QUIC ports cannot use the internal API port.'),
       )
@@ -271,9 +234,7 @@ export const configure = sdk.Action.withInput(
     let trustedBlockRoot = ''
     if (input.checkpointSync.selection === 'provider') {
       checkpointUrl =
-        CHECKPOINT_PROVIDERS[
-          input.checkpointSync.value.endpoint as CheckpointProviderKey
-        ].url
+        CHECKPOINT_PROVIDERS[input.checkpointSync.value.endpoint].url
       try {
         trustedBlockRoot = validateBlockRoot(
           input.checkpointSync.value.trustedBlockRoot,
@@ -304,57 +265,12 @@ export const configure = sdk.Action.withInput(
       }
     }
 
-    const previous = await storeJson.read().once()
-    const restartRequired =
-      !previous ||
-      previous.storage !== input.storage ||
-      previous.consensusPort !== consensusPort ||
-      previous.quicPort !== quicPort ||
-      previous.consensusPeers !== input.consensusPeers ||
-      previous.checkpointUrl !== checkpointUrl ||
-      previous.trustedBlockRoot !== trustedBlockRoot
-
     await storeJson.merge(effects, {
       storage: input.storage,
       consensusPort,
-      quicPort,
       consensusPeers: input.consensusPeers,
       checkpointUrl,
       trustedBlockRoot,
-      thermalProtection: input.thermalProtection,
     })
-
-    if (
-      previous &&
-      (previous.consensusPort !== consensusPort ||
-        previous.quicPort !== quicPort)
-    ) {
-      if (adjacentPeerPorts(previous.consensusPort, previous.quicPort)) {
-        const previousStart = peerRangeStart(
-          previous.consensusPort,
-          previous.quicPort,
-        )
-        if (previousStart !== peerRangeStart(consensusPort, quicPort))
-          await sdk.MultiHost.of(effects, PEER_RANGE_HOST_ID).retirePort(
-            previousStart,
-          )
-      } else {
-        await sdk.MultiHost.of(effects, LEGACY_PEER_HOST_ID).retire()
-        await sdk.MultiHost.of(effects, LEGACY_QUIC_HOST_ID).retire()
-      }
-    }
-
-    return {
-      version: '1',
-      title: i18n('Configuration saved'),
-      message: restartRequired
-        ? i18n(
-            'The service restarts when settings change. Confirm the advertised external ports match the peer ports.',
-          )
-        : i18n(
-            'Thermal protection updated immediately without restarting Nimbus.',
-          ),
-      result: null,
-    }
   },
 )

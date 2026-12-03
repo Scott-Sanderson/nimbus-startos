@@ -1,20 +1,13 @@
 import { sdk } from '../sdk'
 import { i18n } from '../i18n'
-import { asObject, consensusHeadSlot, parseNimbusVersionLabel } from '../sync'
+import { consensusHeadSlot, parseNimbusVersionLabel } from '../sync'
+import { asObject, beaconApi, formatDuration, pad } from '../utils'
 import {
-  beaconApi,
   decodeGraffiti,
-  formatDuration,
   readBeaconSessionStats,
   renderBar,
   renderSparkline,
 } from '../explorer'
-
-function pad(text: string, width: number): string {
-  return text.length >= width
-    ? text.slice(0, width)
-    : text + ' '.repeat(width - text.length)
-}
 
 function capitalize(s: string): string {
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : s
@@ -25,7 +18,7 @@ export const beaconPulse = sdk.Action.withoutInput(
   async () => ({
     name: i18n('Beacon Pulse'),
     description: i18n(
-      'Inspect live Ethereum Beacon Chain finality, epoch liveness, sync committee participation, PeerDAS blobs, validator graffiti wall, slashing radar, and your node’s BLS verification scorecard — 100% directly from your own node.',
+      'Inspect live Ethereum Beacon Chain finality, epoch liveness, sync committee participation, PeerDAS blobs, validator graffiti, slashings and exits, and your node’s verification statistics — read entirely from your own node.',
     ),
     warning: null,
     allowedStatuses: 'only-running',
@@ -140,17 +133,16 @@ export const beaconPulse = sdk.Action.withoutInput(
     const md: string[] = []
     if (isSyncing) {
       md.push(
-        `⏳ _${i18n('Nimbus is currently syncing — showing live stats at your current beacon head.')}_`,
+        `⏳ _${i18n('Nimbus is still syncing; these figures reflect your node’s current beacon head.')}_`,
         '',
       )
     } else if (isOptimistic) {
       md.push(
-        `⏳ _${i18n('Consensus is at chain head; waiting for Nethermind to finish execution sync.')}_`,
+        `⏳ _${i18n('Consensus is at the chain head and waiting for the execution client to finish syncing.')}_`,
         '',
       )
     }
 
-    // 1. Beacon Chain Heartbeat & Finality
     const finalityBadge =
       finLag === null
         ? '—'
@@ -162,39 +154,46 @@ export const beaconPulse = sdk.Action.withoutInput(
               epochs: String(finLag),
             })
 
-    const headerBits: string[] = [
-      `**${i18n('Slot')}**: #${headSlot.toLocaleString('en-US')}`,
-      `**${i18n('Epoch')}**: ${epoch.toLocaleString('en-US')}`,
+    const headerBits = [
+      i18n('**Slot**: #${slot}', { slot: headSlot.toLocaleString('en-US') }),
+      i18n('**Epoch**: ${epoch}', { epoch: epoch.toLocaleString('en-US') }),
     ]
-    if (forkName) headerBits.push(`**${i18n('Fork')}**: ${forkName}`)
+    if (forkName) headerBits.push(i18n('**Fork**: ${fork}', { fork: forkName }))
     if (beaconDay !== null)
       headerBits.push(
-        `**${i18n('Beacon Chain Day')}**: ${beaconDay.toLocaleString('en-US')}`,
+        i18n('**Beacon chain day**: ${day}', {
+          day: beaconDay.toLocaleString('en-US'),
+        }),
       )
 
     const checkpointBits: string[] = []
     if (hasJustified)
       checkpointBits.push(
-        `**${i18n('Justified')}**: ${justifiedEpoch.toLocaleString('en-US')}`,
+        i18n('**Justified**: ${epoch}', {
+          epoch: justifiedEpoch.toLocaleString('en-US'),
+        }),
       )
     if (hasFinalized)
       checkpointBits.push(
-        `**${i18n('Finalized')}**: ${finalizedEpoch.toLocaleString('en-US')}`,
+        i18n('**Finalized**: ${epoch}', {
+          epoch: finalizedEpoch.toLocaleString('en-US'),
+        }),
       )
     if (depositCount !== null)
       checkpointBits.push(
-        `**${i18n('Total Deposits')}**: ${depositCount.toLocaleString('en-US')}`,
+        i18n('**Total deposits**: ${count}', {
+          count: depositCount.toLocaleString('en-US'),
+        }),
       )
 
     md.push(
       `### ⛓️ ${i18n('Beacon Chain Heartbeat & Finality')}`,
       `- ${headerBits.join(' • ')}`,
-      `- **${i18n('Epoch Progress')}**: \`${renderBar(slotInEpoch / 32, 16)}\` ${slotInEpoch}/32`,
+      `- ${i18n('**Epoch progress**: ${bar} ${slot}/32', { bar: `\`${renderBar(slotInEpoch / 32, 16)}\``, slot: String(slotInEpoch) })}`,
       ...(checkpointBits.length > 0 ? [`- ${checkpointBits.join(' • ')}`] : []),
       `- ${finalityBadge}`,
     )
 
-    // 2. Epoch Liveness & Sync Committee Participation
     const recentSlots = session?.recentSlots ?? []
     const lastSync = session?.lastSyncCommittee ?? null
     const avgSync =
@@ -211,55 +210,71 @@ export const beaconPulse = sdk.Action.withoutInput(
           (proposedCount / recentSlots.length) * 100,
         )
         md.push(
-          `- **${i18n('Recent Slots (${count})', { count: String(recentSlots.length) })}**: \`${strip}\` **${livenessPct}%** (${proposedCount}/${recentSlots.length} ${i18n('proposed')})`,
+          `- ${i18n('**Recent slots (${count})**: ${strip} **${percent}%** (${proposed}/${count} proposed)', { count: String(recentSlots.length), strip: `\`${strip}\``, percent: String(livenessPct), proposed: String(proposedCount) })}`,
         )
       }
       if (lastSync !== null) {
-        const latestPct = ((lastSync / 512) * 100).toFixed(1)
-        const avgStr =
-          avgSync !== null
-            ? ` • ${i18n('session avg')} **${((avgSync / 512) * 100).toFixed(1)}%** (${Math.round(avgSync)}/512)`
-            : ''
+        const latest = {
+          latest: String(lastSync),
+          percent: ((lastSync / 512) * 100).toFixed(1),
+        }
         md.push(
-          `- **${i18n('Sync Committee')}**: **${lastSync}/512** (${latestPct}%)${avgStr}`,
+          `- ${
+            avgSync !== null
+              ? i18n(
+                  '**Sync committee**: **${latest}/512** (${percent}%) • session average **${avgPercent}%** (${avg}/512)',
+                  {
+                    ...latest,
+                    avgPercent: ((avgSync / 512) * 100).toFixed(1),
+                    avg: String(Math.round(avgSync)),
+                  },
+                )
+              : i18n(
+                  '**Sync committee**: **${latest}/512** (${percent}%)',
+                  latest,
+                )
+          }`,
         )
       }
     }
 
-    // 3. Blobs & PeerDAS Custody
     const recentBlocks = session?.recentBlocks ?? []
     const blobSeries = [...recentBlocks].reverse().map((b) => b.blobs)
     const blobBits: string[] = []
-    if (headBlobs !== null) {
+    if (headBlobs !== null)
       blobBits.push(
-        `**${i18n('Latest Block')}**: ${headBlobs} ${i18n('blobs')}`,
+        i18n('**Latest block**: ${count} blobs', { count: String(headBlobs) }),
       )
-    }
-    if (session && session.blocksVerified > 0) {
+    if (session && session.blocksVerified > 0)
       blobBits.push(
-        `**${i18n('Session Total')}**: ${session.blobsVerified.toLocaleString('en-US')} ${i18n('blobs verified')}`,
+        i18n('**Session total**: ${count} blobs verified', {
+          count: session.blobsVerified.toLocaleString('en-US'),
+        }),
       )
-    }
-    if (custodyGroups) {
+    if (custodyGroups)
       blobBits.push(
-        `**${i18n('PeerDAS Custody')}**: ${custodyGroups} ${i18n('groups')}`,
+        i18n('**PeerDAS custody**: ${count} groups', { count: custodyGroups }),
       )
-    }
     if (blobBits.length > 0 || blobSeries.length >= 2) {
       md.push('', `### 🫧 ${i18n('Blobs & PeerDAS Custody')}`)
       if (blobBits.length > 0) md.push(`- ${blobBits.join(' • ')}`)
       if (blobSeries.length >= 2) {
-        const minB = Math.min(...blobSeries)
-        const maxB = Math.max(...blobSeries)
         md.push(
           '```',
-          `Blobs (${blobSeries.length} slots): ${renderSparkline(blobSeries)}  (${minB} – ${maxB} blobs/block)`,
+          i18n(
+            'Blobs (${count} slots): ${sparkline}  (${min} – ${max} blobs/block)',
+            {
+              count: String(blobSeries.length),
+              sparkline: renderSparkline(blobSeries),
+              min: String(Math.min(...blobSeries)),
+              max: String(Math.max(...blobSeries)),
+            },
+          ),
           '```',
         )
       }
     }
 
-    // 4. Validator Graffiti Wall
     const graffitiEntries: string[] = []
     const seenGraffiti = new Set<string>()
     for (const b of recentBlocks) {
@@ -280,7 +295,6 @@ export const beaconPulse = sdk.Action.withoutInput(
       )
     }
 
-    // 5. Validator & Slashing Radar
     const poolExits = Array.isArray(exitsPoolRes?.data)
       ? exitsPoolRes.data.length
       : 0
@@ -293,12 +307,21 @@ export const beaconPulse = sdk.Action.withoutInput(
     md.push(
       '',
       `### 🚨 ${i18n('Validator & Slashing Radar')}`,
-      `- **${i18n('Slashings')}**: ${sessionSlashings} ${i18n('witnessed this session')} (${poolSlashings} ${i18n('in gossip pool')}) • **${i18n('Voluntary Exits')}**: ${sessionExits} ${i18n('this session')} (${poolExits} ${i18n('in pool')})`,
+      `- ${i18n(
+        '**Slashings**: ${slashings} witnessed this session (${poolSlashings} in the gossip pool) • **Voluntary exits**: ${exits} this session (${poolExits} in the pool)',
+        {
+          slashings: String(sessionSlashings),
+          poolSlashings: String(poolSlashings),
+          exits: String(sessionExits),
+          poolExits: String(poolExits),
+        },
+      )}`,
     )
 
-    // 6. Consensus Verification Scorecard
     if (session) {
-      const uptimeMs = Math.max(0, Date.now() - Date.parse(session.startedAt))
+      const uptime = formatDuration(
+        (Date.now() - Date.parse(session.startedAt)) / 1000,
+      )
       const sigAvg =
         session.sigVerifyCount > 0
           ? (session.sigVerifySumMs / session.sigVerifyCount).toFixed(1)
@@ -311,33 +334,45 @@ export const beaconPulse = sdk.Action.withoutInput(
       md.push(
         '',
         `### 🏆 ${i18n('Your Node’s Consensus Scorecard')}`,
-        `- **${i18n('Uptime')}**: ${formatDuration(uptimeMs)} • **${i18n('Slots Observed')}**: ${session.slotsObserved.toLocaleString('en-US')} • **${i18n('Blocks Verified')}**: ${session.blocksVerified.toLocaleString('en-US')} • **${i18n('Missed Slots')}**: ${session.missedSlots.toLocaleString('en-US')}`,
-        `- **${i18n('Attestations Processed')}**: ${session.attestationsProcessed.toLocaleString('en-US')} • **${i18n('Blobs Verified')}**: ${session.blobsVerified.toLocaleString('en-US')}`,
+        `- ${i18n(
+          '**Uptime**: ${uptime} • **Slots observed**: ${slots} • **Blocks verified**: ${blocks} • **Missed slots**: ${missed}',
+          {
+            uptime,
+            slots: session.slotsObserved.toLocaleString('en-US'),
+            blocks: session.blocksVerified.toLocaleString('en-US'),
+            missed: session.missedSlots.toLocaleString('en-US'),
+          },
+        )}`,
+        `- ${i18n(
+          '**Attestations processed**: ${attestations} • **Blobs verified**: ${blobs}',
+          {
+            attestations: session.attestationsProcessed.toLocaleString('en-US'),
+            blobs: session.blobsVerified.toLocaleString('en-US'),
+          },
+        )}`,
       )
 
       const speedBits: string[] = []
-      if (sigAvg !== null) {
-        const fast =
-          session.minSigVerifyMs !== null
-            ? ` (fastest ${session.minSigVerifyMs} ms)`
-            : ''
-        speedBits.push(`BLS sig avg ${sigAvg} ms${fast}`)
-      }
-      if (stateAvg !== null) {
-        const fast =
-          session.minStateVerifyMs !== null
-            ? ` (fastest ${session.minStateVerifyMs} ms)`
-            : ''
-        speedBits.push(`state verify avg ${stateAvg} ms${fast}`)
-      }
-      if (speedBits.length > 0) {
-        md.push(
-          `- **${i18n('Cryptographic Speed')}**: ${speedBits.join(' • ')}`,
+      if (sigAvg !== null)
+        speedBits.push(
+          i18n('BLS signature average ${avg} ms (fastest ${min} ms)', {
+            avg: sigAvg,
+            min: String(session.minSigVerifyMs ?? sigAvg),
+          }),
         )
-      }
+      if (stateAvg !== null)
+        speedBits.push(
+          i18n('state verification average ${avg} ms (fastest ${min} ms)', {
+            avg: stateAvg,
+            min: String(session.minStateVerifyMs ?? stateAvg),
+          }),
+        )
+      if (speedBits.length > 0)
+        md.push(
+          `- ${i18n('**Cryptographic speed**: ${details}', { details: speedBits.join(' • ') })}`,
+        )
     }
 
-    // Recent Slots & Graffiti Table
     const members: Array<
       | {
           type: 'multiline'
@@ -363,7 +398,7 @@ export const beaconPulse = sdk.Action.withoutInput(
 
     if (recentBlocks.length > 0) {
       const tableLines: string[] = [
-        `${pad('Slot', 11)} ${pad('Exec Block', 11)} ${pad('Proposer', 10)} ${pad('Blobs', 6)} ${pad('Sync', 8)} ${pad('Sig/State', 14)} Graffiti`,
+        `${pad(i18n('Slot'), 11)} ${pad(i18n('Exec Block'), 11)} ${pad(i18n('Proposer'), 10)} ${pad(i18n('Blobs'), 6)} ${pad(i18n('Sync'), 8)} ${pad(i18n('Sig/State'), 14)} ${i18n('Graffiti')}`,
         '-'.repeat(92),
       ]
       for (const b of recentBlocks) {
@@ -392,7 +427,7 @@ export const beaconPulse = sdk.Action.withoutInput(
           count: String(recentBlocks.length),
         }),
         description: i18n(
-          'Slot, execution block, proposer index, L2 blobs, sync committee, BLS/state verification timing, and validator graffiti.',
+          'Slot, execution block, proposer index, blobs, sync committee participation, BLS/state verification timing, and validator graffiti.',
         ),
         value: tableLines.join('\n'),
         copyable: true,
@@ -402,35 +437,28 @@ export const beaconPulse = sdk.Action.withoutInput(
       })
     }
 
-    const identityParts = [
-      versionLabel ?? 'Nimbus',
-      forkName ? `Fork: ${forkName}` : null,
-      peerId ? `Peer ID: ${peerId}` : null,
-    ].filter(Boolean)
-    if (identityParts.length > 0) {
-      members.push({
-        type: 'single',
-        name: i18n('Beacon Client Identity'),
-        description: null,
-        value: identityParts.join(' • '),
-        copyable: true,
-        qr: false,
-        masked: false,
-        launchable: false,
-      })
-    }
+    members.push({
+      type: 'single',
+      name: i18n('Beacon Client Identity'),
+      description: null,
+      value: [
+        versionLabel ?? 'Nimbus',
+        forkName ? i18n('Fork: ${fork}', { fork: forkName }) : null,
+        peerId ? i18n('Peer ID: ${peerId}', { peerId }) : null,
+      ]
+        .filter(Boolean)
+        .join(' • '),
+      copyable: true,
+      qr: false,
+      masked: false,
+      launchable: false,
+    })
 
     return {
       version: '1',
       title: i18n('Beacon Pulse'),
       message: md.join('\n'),
-      result:
-        members.length > 0
-          ? {
-              type: 'group',
-              value: members,
-            }
-          : null,
+      result: { type: 'group', value: members },
     }
   },
 )

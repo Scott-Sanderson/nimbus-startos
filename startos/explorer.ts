@@ -1,14 +1,11 @@
 import { readFile, rename, writeFile } from 'node:fs/promises'
-import { BEACON_API_PORT } from './utils'
-import { asObject } from './sync'
-import { parseNimbusDurationMs } from './logHealth'
+import { LineSplitter } from './utils'
+import { parseNimbusDurationMs } from './sync'
 
-export const SESSION_STATS_PATH = '/tmp/nimbus-session-stats.json'
+const SESSION_STATS_PATH = '/tmp/nimbus-session-stats.json'
 
-const MAX_PARTIAL_CHARS = 8192
 const MAX_RECENT_SLOTS = 32
 const MAX_RECENT_BLOCKS = 16
-const ANSI_RE = /\x1b\[[0-9;]*[a-zA-Z]/g
 
 export type SlotLivenessEntry = {
   slot: number
@@ -54,11 +51,7 @@ export type BeaconSessionStats = {
   recentBlocks: RecentResolvedBlock[]
 }
 
-/**
- * Decode validator graffiti from either Nimbus log format (plain UTF-8 or
- * `0x...` hex bytes) or Beacon API 32-byte `0x...` hex. Preserves UTF-8 emoji
- * while stripping null padding and control characters.
- */
+// Nimbus logs graffiti as plain UTF-8 or 0x hex; the Beacon API always returns 32-byte 0x hex.
 export function decodeGraffiti(raw: unknown): string {
   if (typeof raw !== 'string') return ''
   const trimmed = raw.trim()
@@ -66,7 +59,6 @@ export function decodeGraffiti(raw: unknown): string {
   let text = trimmed
   if (/^0x[0-9a-f]+$/i.test(trimmed) && trimmed.length % 2 === 0) {
     const bytes = Buffer.from(trimmed.slice(2), 'hex')
-    // Trim trailing NUL padding before decoding UTF-8.
     let end = bytes.length
     while (end > 0 && bytes[end - 1] === 0) end--
     text = bytes.subarray(0, end).toString('utf8')
@@ -79,14 +71,8 @@ export function decodeGraffiti(raw: unknown): string {
   return cleaned.length > 36 ? `${cleaned.slice(0, 35)}…` : cleaned
 }
 
-/**
- * Passively accumulates consensus verification statistics, 32-slot liveness,
- * BLS/state verification timings, and recent validator graffiti from Nimbus's
- * live stdout stream (`Slot start`, `Slot end`, `Block resolved`) with zero
- * extra API polling.
- */
 export class BeaconSessionStatsTracker {
-  private partial = ''
+  private lines = new LineSplitter()
   private readonly startedAt = new Date().toISOString()
   private slotsObserved = 0
   private blocksVerified = 0
@@ -113,16 +99,7 @@ export class BeaconSessionStatsTracker {
   private persisting = false
 
   feed(chunk: Buffer | string): void {
-    const text = this.partial + chunk.toString()
-    const lines = text.split(/\r?\n/)
-    const tail = lines.pop() ?? ''
-    this.partial =
-      tail.length > MAX_PARTIAL_CHARS ? tail.slice(-MAX_PARTIAL_CHARS) : tail
-    for (const raw of lines) {
-      if (raw.trim().length > 0) {
-        this.parseLine(raw.replace(ANSI_RE, ''))
-      }
-    }
+    for (const line of this.lines.feed(chunk)) this.parseLine(line)
   }
 
   private pushSlotLiveness(slot: number, proposed: boolean): void {
@@ -246,7 +223,6 @@ export class BeaconSessionStatsTracker {
       time: new Date().toISOString(),
     }
 
-    // Keep newest first, deduplicating by slot.
     const existingIdx = this.recentBlocks.findIndex((b) => b.slot === slot)
     if (existingIdx !== -1) this.recentBlocks.splice(existingIdx, 1)
     this.recentBlocks.unshift(entry)
@@ -306,7 +282,6 @@ export class BeaconSessionStatsTracker {
       await writeFile(tmp, JSON.stringify(this.snapshot()), 'utf8')
       await rename(tmp, SESSION_STATS_PATH)
     } catch {
-      // Ephemeral stats write is best-effort.
     } finally {
       this.persisting = false
     }
@@ -322,37 +297,8 @@ export async function readBeaconSessionStats(): Promise<BeaconSessionStats | nul
   }
 }
 
-export async function beaconApi(
-  path: string,
-  timeoutMs = 8000,
-): Promise<{ data: unknown; version?: string }> {
-  const response = await fetch(`http://127.0.0.1:${BEACON_API_PORT}${path}`, {
-    signal: AbortSignal.timeout(timeoutMs),
-  })
-  if (!response.ok) throw new Error(`Beacon API HTTP ${response.status}`)
-  const body = (await response.json()) as {
-    data?: unknown
-    version?: string
-  }
-  if (body.data === undefined) throw new Error('Invalid beacon response')
-  return { data: body.data, version: body.version }
-}
-
-/**
- * Convert an ISO 3166-1 alpha-2 country code (e.g. `US`, `DE`) into its
- * Unicode flag emoji (`🇺🇸`, `🇩🇪`).
- */
-export function countryCodeToFlag(code: string | null | undefined): string {
-  if (!code || !/^[A-Za-z]{2}$/.test(code)) return '🌐'
-  const upper = code.toUpperCase()
-  return String.fromCodePoint(
-    0x1f1e6 + upper.charCodeAt(0) - 65,
-    0x1f1e6 + upper.charCodeAt(1) - 65,
-  )
-}
-
 export type ParsedConsensusClient = {
-  family: string
+  family: string | null
   version: string
   osArch: string
 }
@@ -382,16 +328,10 @@ function normalizeOsArch(raw: string): string {
   return s.length > 16 ? `${s.slice(0, 15)}…` : s
 }
 
-/**
- * Parse a libp2p consensus agent string such as:
- * - `Lighthouse/v8.3.3-57c2abc/x86_64-linux`
- * - `Prysm/v6.1.0/a1b2c3`
- * - `teku/teku/v25.10.0/linux-x86_64/corretto-java-21`
- * - `nimbus`
- */
+// Agents look like `Lighthouse/v8.3.3-57c2abc/x86_64-linux` or `teku/teku/v25.10.0/linux-x86_64/corretto-java-21`.
 export function parseConsensusClient(agent: unknown): ParsedConsensusClient {
   if (typeof agent !== 'string' || !agent.trim()) {
-    return { family: 'Unknown', version: '—', osArch: '—' }
+    return { family: null, version: '—', osArch: '—' }
   }
   const parts = agent
     .trim()
@@ -399,7 +339,7 @@ export function parseConsensusClient(agent: unknown): ParsedConsensusClient {
     .map((p) => p.trim())
     .filter(Boolean)
   if (parts.length === 0) {
-    return { family: 'Unknown', version: '—', osArch: '—' }
+    return { family: null, version: '—', osArch: '—' }
   }
 
   const full = agent.trim()
@@ -433,12 +373,6 @@ export type ParsedMultiaddr = {
   display: string
 }
 
-/**
- * Parse a libp2p multiaddr such as:
- * - `/ip4/152.236.14.39/tcp/9000/p2p/16Uiu2...`
- * - `/ip4/152.236.14.39/udp/9001/quic-v1/p2p/16Uiu2...`
- * - `/ip6/2a01:4f8::1/tcp/9000/p2p/16Uiu2...`
- */
 export function parseMultiaddr(raw: unknown): ParsedMultiaddr {
   if (typeof raw !== 'string' || !raw.trim()) {
     return { ip: '', port: '', ipVersion: null, transport: '—', display: '—' }
@@ -468,87 +402,6 @@ export function parseMultiaddr(raw: unknown): ParsedMultiaddr {
   return { ip, port, ipVersion, transport, display }
 }
 
-export type GeoInfo = {
-  country: string
-  countryCode: string
-  city: string
-  isp: string
-  hosting: boolean
-}
-
-function isPublicRoutableIp(ip: string): boolean {
-  if (!ip) return false
-  if (
-    ip === '127.0.0.1' ||
-    ip === '::1' ||
-    ip.startsWith('10.') ||
-    ip.startsWith('192.168.') ||
-    ip.startsWith('169.254.') ||
-    ip.startsWith('fc') ||
-    ip.startsWith('fd') ||
-    ip.startsWith('fe80:')
-  ) {
-    return false
-  }
-  const m172 = /^172\.(\d+)\./.exec(ip)
-  if (m172 && Number(m172[1]) >= 16 && Number(m172[1]) <= 31) return false
-  return true
-}
-
-/**
- * On-demand batch GeoIP lookup via `ip-api.com/batch` (up to 100 IPs per POST).
- * Called only when the user explicitly runs the Connected Peers action, never
- * in background polling. Degrades cleanly if offline or rate-limited.
- */
-export async function lookupPeerGeo(
-  ips: readonly string[],
-  fetchImpl: typeof fetch = fetch,
-): Promise<{ results: Map<string, GeoInfo>; available: boolean }> {
-  const unique = [...new Set(ips.filter(isPublicRoutableIp))]
-  const results = new Map<string, GeoInfo>()
-  if (unique.length === 0) return { results, available: true }
-
-  let anySucceeded = false
-  for (let i = 0; i < unique.length; i += 100) {
-    const batch = unique.slice(i, i + 100)
-    try {
-      const res = await fetchImpl(
-        'http://ip-api.com/batch?fields=status,query,country,countryCode,city,isp,hosting',
-        {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(batch),
-          signal: AbortSignal.timeout(6000),
-        },
-      )
-      if (!res.ok) continue
-      const payload = (await res.json()) as unknown
-      if (!Array.isArray(payload)) continue
-      anySucceeded = true
-      for (const item of payload) {
-        const obj = asObject(item)
-        if (!obj || obj.status !== 'success') continue
-        const query = typeof obj.query === 'string' ? obj.query : ''
-        const countryCode =
-          typeof obj.countryCode === 'string' ? obj.countryCode : ''
-        const country = typeof obj.country === 'string' ? obj.country : ''
-        const city = typeof obj.city === 'string' ? obj.city : ''
-        const isp = typeof obj.isp === 'string' ? obj.isp : ''
-        const hosting = Boolean(obj.hosting)
-        if (query && countryCode) {
-          results.set(query, { country, countryCode, city, isp, hosting })
-        }
-      }
-    } catch {
-      // Best-effort: fail silently and let caller render peers without geo.
-    }
-  }
-  return { results, available: anySucceeded }
-}
-
-/**
- * Render a fixed-width Unicode bar (e.g. `████████░░░░`).
- */
 export function renderBar(ratio: number, width = 16): string {
   const clamped = Math.min(1, Math.max(0, ratio))
   const filled = Math.round(clamped * width)
@@ -557,9 +410,6 @@ export function renderBar(ratio: number, width = 16): string {
 
 const SPARK_CHARS = ['▁', '▂', '▃', '▄', '▅', '▆', '▇', '█']
 
-/**
- * Render an 8-level Unicode sparkline from a series of numbers.
- */
 export function renderSparkline(values: readonly number[]): string {
   if (values.length === 0) return '—'
   const min = Math.min(...values)
@@ -575,30 +425,4 @@ export function renderSparkline(values: readonly number[]): string {
       return SPARK_CHARS[idx]
     })
     .join('')
-}
-
-export function formatDuration(ms: number): string {
-  const sec = Math.max(0, Math.floor(ms / 1000))
-  const d = Math.floor(sec / 86_400)
-  const h = Math.floor((sec % 86_400) / 3600)
-  const m = Math.floor((sec % 3600) / 60)
-  const s = sec % 60
-  if (d > 0) return `${d}d ${h}h`
-  if (h > 0) return `${h}h ${m}m`
-  if (m > 0) return `${m}m ${s}s`
-  return `${s}s`
-}
-
-export function formatAgeShort(seconds: number): string {
-  const s = Math.max(0, Math.round(seconds))
-  if (s < 60) return `${s}s`
-  if (s < 3600) return `${Math.floor(s / 60)}m ${s % 60}s`
-  if (s < 86_400) {
-    const h = Math.floor(s / 3600)
-    const m = Math.floor((s % 3600) / 60)
-    return `${h}h ${m}m`
-  }
-  const d = Math.floor(s / 86_400)
-  const h = Math.floor((s % 86_400) / 3600)
-  return `${d}d ${h}h`
 }
