@@ -272,5 +272,10 @@ export const configure = sdk.Action.withInput(
       checkpointUrl,
       trustedBlockRoot,
     })
+
+    if (previous && previous.consensusPort !== consensusPort)
+      await sdk.MultiHost.of(effects, PEER_RANGE_HOST_ID).retirePort(
+        previous.consensusPort,
+      )
   },
 )

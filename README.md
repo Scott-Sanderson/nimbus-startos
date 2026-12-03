@@ -82,7 +82,7 @@ Nimbus exports one interface for peer traffic; its Beacon REST API listens on lo
 | `peer-network` | `api` | `consensusPort`–`consensusPort + 1` (default 9000–9001), a range of 2 | TCP + UDP | Peer TCP and discv5 UDP on the first port, QUIC (UDP) on the second |
 
 - The REST API (port 5052) is bound to `127.0.0.1`; the package's own health checks and actions use it from inside the service.
-- Changing the peer port in Settings replaces the range binding, so any public address enabled on **Peer Network** must be enabled again for the new port.
+- Changing the peer port in Settings retires the old range binding and returns its external ports, so any public address enabled on **Peer Network** must be enabled again for the new port.
 - Nimbus does not listen on TCP on the QUIC port, although the range requests TCP and UDP for both ports.
 
 ## Installation and First-Run Flow
@@ -99,7 +99,7 @@ All four actions are user-facing; there are no hidden actions.
 
 - **Settings** (`configure`, group Configuration)
   - When: required before first start; later to change storage, the checkpoint source used for an empty database, the peer port, or the peer limit.
-  - Changes: `store.json`.
+  - Changes: `store.json`; retires the previous peer port range when the port changes.
   - Cost: instant to save; Nimbus restarts if any value changed. Returns no result.
   - Repeat safety: idempotent. Changing storage never moves or deletes data.
 - **Reset Consensus Database** (`reset-database`, group Maintenance; only while stopped; asks for confirmation)
