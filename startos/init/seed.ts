@@ -12,7 +12,7 @@ export const watchStorage = sdk.setupOnInit(async (effects) => {
   if (!storageReady(store?.storage, grants))
     await sdk.action.createOwnTask(effects, configure, 'critical', {
       reason: i18n(
-        'Choose available storage with read/write access before starting this service.',
+        'Choose writable blockchain storage (150 GiB+ for Nimbus; 2 TB+ SSD recommended with Nethermind) before starting Nimbus. Ethereum Mainnet requires 32 GB+ RAM (64 GB preferred); review the RAM warning in Settings.',
       ),
     })
 })

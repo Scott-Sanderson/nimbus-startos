@@ -63,7 +63,7 @@ const dict = {
   'Configure Nethermind': 60,
   'Configure Nimbus': 61,
   'Choose storage and peer settings.': 62,
-  'Choose available storage with read/write access before starting this service.': 63,
+  'Choose writable blockchain storage (150 GiB+ for Nimbus; 2 TB+ SSD recommended with Nethermind) before starting Nimbus. Ethereum Mainnet requires 32 GB+ RAM (64 GB preferred); review the RAM warning in Settings.': 63,
   'The service restarts when settings change. Confirm the advertised external ports match the peer ports.': 64,
   'Peers: ${count}': 65,
   'Provides the authenticated Ethereum execution engine.': 66,
@@ -105,11 +105,11 @@ const dict = {
   'Peer and QUIC ports must be adjacent and cannot use the internal API port.': 102,
   'Check local listeners, enabled addresses, and the outbound gateway.': 103,
   'These checks only test local listeners. StartOS does not currently provide an external port test for grouped ports; UDP and QUIC reachability are not tested.': 104,
-  'This device has less than 16 GB of RAM. Running Nimbus alongside an execution client can cause out-of-memory crashes. Keep peer limits low and avoid running other heavy services at the same time.': 105,
+  'This server has ~${total} RAM and runs without swap. Running Nimbus (~5 GiB) alongside Nethermind requires 32 GB RAM minimum (64 GB preferred) and a 2 TB+ SSD for the full Ethereum stack. Running below 32 GB RAM risks OOM crashes — keep peer limits low and stop all other heavy services.': 105,
   'StartOS data drive (${free} free / ${total})': 106,
-  'Grant read/write access to a shared volume in System Shared Volumes before selecting it. Mainnet pruned consensus needs at least 150 GiB. Changing storage does not move existing data.': 107,
+  'Grant read/write access to a shared volume in System Shared Volumes before selecting it. Mainnet pruned consensus needs at least 150 GiB (2 TB+ SSD recommended for the full stack with Nethermind). Changing storage does not move existing data.': 107,
   'TCP and UDP peer port. QUIC automatically uses the next port (+1). Changing this port resets the public address selection and restarts Nimbus.': 108,
-  'Higher peer limits use more RAM and bandwidth. Capped at 100 on devices with less than 16 GB of RAM.': 109,
+  'Higher peer limits use more RAM and bandwidth. Capped at 100 on devices with less than 32 GB of RAM.': 109,
   'The StartOS data drive (${total}) is too small for Ethereum Mainnet consensus (at least 150 GiB required). Grant and select a larger shared volume instead.': 110,
   'Peer and QUIC ports cannot use the internal API port.': 111,
   'Peer port was reassigned to ${assigned} (configured ${configured}). Set the external port on Peer Network to match.': 112,
@@ -336,6 +336,8 @@ const dict = {
   'Recent Beacon Blocks (${count})': 333,
   'Slot, execution block, proposer index, L2 blobs, sync committee, BLS/state verification timing, and validator graffiti.': 334,
   'Beacon Client Identity': 335,
+  'This server has ~${total} RAM and runs without swap. Nimbus uses ~5 GiB RAM on its own (~11–16 GiB combined with Nethermind in Shared/Minimal mode); plan for a fast 2 TB+ SSD for the full Ethereum stack (150 GiB+ for Nimbus alone).': 336,
+  'This server has ~${total} RAM and runs without swap. Nimbus uses ~5 GiB RAM alongside Nethermind (~11–16 GiB combined in Shared/Minimal mode — 32 GB is the practical minimum; 64 GB preferred if running Bitcoin, Mempool, and other heavy services) and requires a fast 2 TB+ SSD for the full Ethereum stack (150 GiB+ for Nimbus alone).': 337,
 } as const
 export type I18nKey = keyof typeof dict
 export type LangDict = Record<(typeof dict)[I18nKey], string>

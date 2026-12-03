@@ -84,8 +84,10 @@ export function validateBlockRoot(raw: string | null | undefined): string {
 const GiB = 1024 ** 3
 
 // StartOS caps service-container RAM 1 GiB below host MemTotal, and iGPU
-// carve-outs reduce it further — a 16 GB host reports ~14.6 GiB here.
-export const LOW_RAM_BYTES = 12 * GiB
+// carve-outs reduce it further — a 32 GB host reports ~29 GiB here, while a
+// legacy 16 GB host reports ~14.6 GiB.
+export const LOW_RAM_BYTES = 20 * GiB
+export const PREFERRED_RAM_BYTES = 48 * GiB
 
 // Mainnet pruned Nimbus database plus headroom for chain growth.
 export const NIMBUS_MIN_DISK_BYTES = 150 * GiB
@@ -120,6 +122,10 @@ export function peerRangeStart(peerPort: number, quicPort: number): number {
 
 export function isLowRam(): boolean {
   return totalmem() < LOW_RAM_BYTES
+}
+
+export function isPreferredRam(): boolean {
+  return totalmem() >= PREFERRED_RAM_BYTES
 }
 
 /**

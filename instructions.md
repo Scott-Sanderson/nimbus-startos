@@ -5,12 +5,19 @@
 - [Nimbus documentation](https://nimbus.guide/) — upstream operations, checkpoint sync, and client options
 - [Ethereum Checkpoint Sync Endpoints](https://eth-clients.github.io/checkpoint-sync-endpoints/) — community-maintained mainnet checkpoint sync providers and verification roots
 
+## Hardware & memory expectations
+
+Running an Ethereum Mainnet node (**Nimbus** plus **Nethermind**) is one of the heaviest workloads you can run on StartOS, and StartOS servers typically run without swap — if total server RAM runs out, Linux will forcefully stop a service (OOM kill), which can interrupt sync.
+
+- **Minimum hardware**: **32 GB RAM** and a fast **2 TB+ SSD** for the full Ethereum stack (150 GiB+ for Nimbus alone; 16 GB devices are excluded because Nimbus ~5 GiB + Nethermind + StartOS overhead leaves zero headroom on a no-swap server).
+- **Preferred hardware**: **64 GB+ RAM** if you run Ethereum alongside Bitcoin, Electrs/Fulcrum, Mempool, and other heavy StartOS services.
+
 ## Getting set up
 
 1. Install and start **Nethermind** on the same StartOS server first. Nimbus connects to Nethermind automatically with no manual JWT configuration.
-2. Open **Configuration → Settings** and choose **Blockchain storage**: either the StartOS data drive (requires at least 150 GiB) or an available shared volume with read/write access granted. Changing storage later does not move existing data.
+2. Open **Configuration → Settings**, review the RAM warning, and choose **Blockchain storage**: either the StartOS data drive (requires at least 150 GiB; **2 TB+ SSD recommended** when sharing with Nethermind) or an available shared volume with read/write access granted. Changing storage later does not move existing data.
 3. Choose an **Initial checkpoint sync** source. A curated community endpoint is selected by default so Nimbus reaches the beacon chain head in a few minutes instead of 2–3+ weeks from genesis. Optionally enter a **Trusted block root** (`0x...`) from an independent source to pin light-client verification; an unverified checkpoint provider could mislead your node about the chain.
-4. Choose a **Consensus peer port** (TCP and UDP; QUIC UDP automatically uses the next port, `+1`) and a **Target consensus peers** value. On servers with less than 16 GB of RAM, the peer target is capped at 100 and worker threads and REST state caching are scaled down automatically.
+4. Choose a **Consensus peer port** (TCP and UDP; QUIC UDP automatically uses the next port, `+1`) and a **Target consensus peers** value. On devices with less than 32 GB of RAM, the peer target is capped at 100 and worker threads and REST state caching are scaled down automatically.
 5. Leave **Thermal protection** on **Automatic (Recommended)** (or select **Low Heat / Quiet** for fanless or compact servers in warm rooms). You can change thermal protection at any time without restarting Nimbus.
 6. Start Nimbus and monitor its health checks: **Consensus API**, **Execution RPC**, **Consensus Sync**, **Peer Network**, **Peers**, **Temperature**, **System Resources**, **Disk Space**, and **Log Health**.
 

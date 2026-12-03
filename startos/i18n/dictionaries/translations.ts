@@ -49,7 +49,7 @@ export default {
     '60': 'Configurar Nethermind',
     '61': 'Configurar Nimbus',
     '62': 'Elija el almacenamiento y los ajustes de pares.',
-    '63': 'Elija almacenamiento disponible con acceso de lectura y escritura antes de iniciar el servicio.',
+    '63': 'Elija un almacenamiento con escritura (150 GiB+ para Nimbus; SSD de 2 TB+ recomendado con Nethermind) antes de iniciar Nimbus. Ethereum Mainnet requiere 32 GB+ de RAM (64 GB recomendados); revise el aviso de RAM en Ajustes.',
     '64': 'El servicio se reinicia al cambiar la configuración. Compruebe que los puertos externos anunciados coincidan con los puertos de pares.',
     '65': 'Pares: ${count}',
     '66': 'Proporciona el motor de ejecución Ethereum autenticado.',
@@ -115,14 +115,14 @@ export default {
     '58': 'Ejecución: ${execution}; consenso: ${consensus}',
     '59': 'El número de pares no está disponible',
     '105':
-      'Este dispositivo tiene menos de 16 GB de RAM. Ejecutar Nimbus junto con un cliente de ejecución puede provocar cierres por falta de memoria. Mantenga bajos los límites de pares y evite ejecutar otros servicios pesados al mismo tiempo.',
+      'Este servidor tiene ~${total} de RAM y funciona sin swap. Ejecutar Nimbus (~5 GiB) junto con Nethermind requiere un mínimo de 32 GB de RAM (64 GB recomendados) y un SSD de 2 TB+ para la pila completa de Ethereum. Ejecutar con menos de 32 GB conlleva riesgo de cierres OOM: mantenga bajos los pares y detenga los demás servicios pesados.',
     '106': 'Unidad de datos de StartOS (${free} libres / ${total})',
     '107':
-      'Conceda acceso de lectura y escritura a un volumen compartido en Volúmenes compartidos del sistema antes de seleccionarlo. El consenso podado de mainnet necesita al menos 150 GiB. Cambiar el almacenamiento no mueve los datos existentes.',
+      'Conceda acceso de lectura y escritura a un volumen compartido en Volúmenes compartidos del sistema antes de seleccionarlo. El consenso podado de mainnet necesita al menos 150 GiB (se recomienda SSD de 2 TB+ para la pila completa con Nethermind). Cambiar el almacenamiento no mueve los datos existentes.',
     '108':
       'Puerto TCP y UDP de pares. QUIC usa automáticamente el puerto siguiente (+1). Cambiar este puerto restablece la selección de dirección pública y reinicia Nimbus.',
     '109':
-      'Un límite mayor de pares consume más RAM y ancho de banda. Limitado a 100 en dispositivos con menos de 16 GB de RAM.',
+      'Un límite mayor de pares consume más RAM y ancho de banda. Limitado a 100 en dispositivos con menos de 32 GB de RAM.',
     '110':
       'La unidad de datos de StartOS (${total}) es demasiado pequeña para el consenso de Ethereum Mainnet (se requieren al menos 150 GiB). Conceda y seleccione un volumen compartido más grande.',
     '111':
@@ -435,6 +435,10 @@ export default {
     '334':
       'Ranura, bloque de ejecución, proponente, blobs L2, comité de sincronización, tiempos BLS/estado y grafiti.',
     '335': 'Identidad del cliente Beacon',
+    '336':
+      'Este servidor tiene ~${total} de RAM y funciona sin swap. Nimbus usa ~5 GiB de RAM por sí solo (~11–16 GiB combinados con Nethermind en modo Compartido/Mínimo); planifique un SSD rápido de 2 TB+ para la pila completa de Ethereum (150 GiB+ solo para Nimbus).',
+    '337':
+      'Este servidor tiene ~${total} de RAM y funciona sin swap. Nimbus usa ~5 GiB de RAM junto con Nethermind (~11–16 GiB combinados en modo Compartido/Mínimo; 32 GB es el mínimo práctico y 64 GB son recomendables si ejecuta Bitcoin, Mempool y otros servicios pesados) y requiere un SSD rápido de 2 TB+ para la pila completa de Ethereum (150 GiB+ solo para Nimbus).',
   },
   de_DE: {
     '98': 'Peer-Netzwerk',
@@ -483,7 +487,7 @@ export default {
     '60': 'Nethermind konfigurieren',
     '61': 'Nimbus konfigurieren',
     '62': 'Speicher und Peer-Einstellungen wählen.',
-    '63': 'Vor dem Start verfügbaren Speicher mit Lese- und Schreibzugriff wählen.',
+    '63': 'Wählen Sie vor dem Start von Nimbus beschreibbaren Speicher (150 GiB+ für Nimbus; 2-TB+-SSD mit Nethermind empfohlen). Ethereum Mainnet erfordert 32 GB+ RAM (64 GB bevorzugt); lesen Sie die RAM-Warnung in den Einstellungen.',
     '64': 'Der Dienst startet bei Änderungen neu. Prüfen Sie, dass die angekündigten externen Ports den Peer-Ports entsprechen.',
     '65': 'Peers: ${count}',
     '66': 'Stellt die authentifizierte Ethereum-Ausführungs-Engine bereit.',
@@ -549,14 +553,14 @@ export default {
     '58': 'Ausführung: ${execution}; Konsens: ${consensus}',
     '59': 'Peer-Zahlen sind nicht verfügbar',
     '105':
-      'Dieses Gerät hat weniger als 16 GB RAM. Der gleichzeitige Betrieb von Nimbus und einem Ausführungsclient kann zu Abstürzen wegen Speichermangels führen. Halten Sie die Peer-Limits niedrig und vermeiden Sie andere speicherintensive Dienste.',
+      'Dieser Server hat ~${total} RAM und läuft ohne Swap. Der Betrieb von Nimbus (~5 GiB) neben Nethermind erfordert mindestens 32 GB RAM (64 GB bevorzugt) und eine 2-TB+-SSD für den gesamten Ethereum-Stack. Unter 32 GB besteht hohes OOM-Risiko — halten Sie Peer-Limits niedrig und stoppen Sie alle anderen schweren Dienste.',
     '106': 'StartOS-Datenlaufwerk (${free} frei / ${total})',
     '107':
-      'Gewähren Sie Lese-/Schreibzugriff auf ein freigegebenes Volume unter System → Freigegebene Volumes, bevor Sie es auswählen. Ein bereinigter Mainnet-Konsens benötigt mindestens 150 GiB. Ein Speicherwechsel verschiebt keine vorhandenen Daten.',
+      'Gewähren Sie Lese-/Schreibzugriff auf ein freigegebenes Volume unter System → Freigegebene Volumes, bevor Sie es auswählen. Ein bereinigter Mainnet-Konsens benötigt mindestens 150 GiB (2-TB+-SSD für den Gesamtstack mit Nethermind empfohlen). Ein Speicherwechsel verschiebt keine vorhandenen Daten.',
     '108':
       'TCP- und UDP-Peer-Port. QUIC verwendet automatisch den nächsten Port (+1). Eine Änderung setzt die Auswahl der öffentlichen Adresse zurück und startet Nimbus neu.',
     '109':
-      'Höhere Peer-Limits verbrauchen mehr RAM und Bandbreite. Auf Geräten mit weniger als 16 GB RAM auf 100 begrenzt.',
+      'Höhere Peer-Limits verbrauchen mehr RAM und Bandbreite. Auf Geräten mit weniger als 32 GB RAM auf 100 begrenzt.',
     '110':
       'Das StartOS-Datenlaufwerk (${total}) ist zu klein für Ethereum-Mainnet-Konsens (mindestens 150 GiB erforderlich). Wählen Sie stattdessen ein größeres freigegebenes Volume.',
     '111': 'Peer- und QUIC-Ports dürfen nicht den internen API-Port verwenden.',
@@ -866,6 +870,10 @@ export default {
     '334':
       'Slot, Ausführungsblock, Proposer-Index, L2-Blobs, Sync-Komitee, BLS-/Zustandsprüfung und Graffiti.',
     '335': 'Beacon-Client-Identität',
+    '336':
+      'Dieser Server hat ~${total} RAM und läuft ohne Swap. Nimbus benötigt allein ~5 GiB RAM (~11–16 GiB zusammen mit Nethermind im Modus Geteilt/Minimal); planen Sie eine schnelle 2-TB+-SSD für den gesamten Ethereum-Stack ein (150 GiB+ allein für Nimbus).',
+    '337':
+      'Dieser Server hat ~${total} RAM und läuft ohne Swap. Nimbus benötigt ~5 GiB RAM neben Nethermind (~11–16 GiB zusammen im Modus Geteilt/Minimal — 32 GB sind das praktische Minimum; 64 GB bevorzugt bei parallelem Betrieb mit Bitcoin, Mempool und anderen schweren Diensten) und erfordert eine schnelle 2-TB+-SSD für den gesamten Ethereum-Stack (150 GiB+ allein für Nimbus).',
   },
   pl_PL: {
     '98': 'Sieć węzłów',
@@ -914,7 +922,7 @@ export default {
     '60': 'Konfiguruj Nethermind',
     '61': 'Konfiguruj Nimbus',
     '62': 'Wybierz pamięć i ustawienia połączeń.',
-    '63': 'Przed uruchomieniem wybierz dostępną pamięć z prawem odczytu i zapisu.',
+    '63': 'Wybierz zapisywalny magazyn blockchain (150 GiB+ dla Nimbusa; zalecany SSD 2 TB+ z Nethermind) przed uruchomieniem Nimbusa. Ethereum Mainnet wymaga 32 GB+ RAM (zalecane 64 GB); zapoznaj się z ostrzeżeniem RAM w Ustawieniach.',
     '64': 'Usługa uruchamia się ponownie po zmianie ustawień. Sprawdź zgodność ogłaszanych portów z portami połączeń.',
     '65': 'Połączenia: ${count}',
     '66': 'Udostępnia uwierzytelniony silnik wykonawczy Ethereum.',
@@ -980,14 +988,14 @@ export default {
     '58': 'Wykonanie: ${execution}; konsensus: ${consensus}',
     '59': 'Liczba peerów jest niedostępna',
     '105':
-      'To urządzenie ma mniej niż 16 GB pamięci RAM. Uruchamianie Nimbusa razem z klientem wykonawczym może powodować błędy braku pamięci. Utrzymuj niskie limity peerów i unikaj innych ciężkich usług.',
+      'Ten serwer ma ~${total} RAM i działa bez swapu. Uruchamianie Nimbusa (~5 GiB) obok Nethermind wymaga minimum 32 GB RAM (zalecane 64 GB) oraz dysku SSD 2 TB+ dla całego stosu Ethereum. Praca poniżej 32 GB grozi awariami OOM — utrzymuj niskie limity peerów i zatrzymaj wszystkie inne ciężkie usługi.',
     '106': 'Dysk danych StartOS (${free} wolnego / ${total})',
     '107':
-      'Przyznaj dostęp do odczytu i zapisu woluminowi współdzielonemu w Woluminach współdzielonych systemu przed jego wyborem. Przycięty konsensus mainnet wymaga co najmniej 150 GiB. Zmiana pamięci nie przenosi danych.',
+      'Przyznaj dostęp do odczytu i zapisu woluminowi współdzielonemu w Woluminach współdzielonych systemu przed jego wyborem. Przycięty konsensus mainnet wymaga co najmniej 150 GiB (zalecany SSD 2 TB+ dla całego stosu z Nethermind). Zmiana pamięci nie przenosi danych.',
     '108':
       'Port TCP i UDP peerów. QUIC automatycznie używa następnego portu (+1). Zmiana tego portu resetuje wybór adresu publicznego i restartuje Nimbusa.',
     '109':
-      'Wyższe limity peerów zużywają więcej RAM i pasma. Ograniczone do 100 na urządzeniach z mniej niż 16 GB RAM.',
+      'Wyższe limity peerów zużywają więcej RAM i pasma. Ograniczone do 100 na urządzeniach z mniej niż 32 GB RAM.',
     '110':
       'Dysk danych StartOS (${total}) jest za mały dla konsensusu Ethereum Mainnet (wymagane co najmniej 150 GiB). Wybierz większy wolumin współdzielony.',
     '111': 'Porty peerów i QUIC nie mogą używać wewnętrznego portu API.',
@@ -1296,6 +1304,10 @@ export default {
     '334':
       'Slot, blok wykonania, indeks proponującego, bloby L2, komitet synchronizacji, czasy BLS/stanu i graffiti.',
     '335': 'Tożsamość klienta Beacon',
+    '336':
+      'Ten serwer ma ~${total} RAM i działa bez swapu. Nimbus zużywa samodzielnie ~5 GiB RAM (~11–16 GiB łącznie z Nethermind w trybie Współdzielony/Minimalny); zaplanuj szybki dysk SSD 2 TB+ dla całego stosu Ethereum (150 GiB+ dla samego Nimbusa).',
+    '337':
+      'Ten serwer ma ~${total} RAM i działa bez swapu. Nimbus zużywa ~5 GiB RAM obok Nethermind (~11–16 GiB łącznie w trybie Współdzielony/Minimalny — 32 GB to praktyczne minimum; zalecane 64 GB przy Bitcoin, Mempool i innych ciężkich usługach) i wymaga szybkiego SSD 2 TB+ dla całego stosu Ethereum (150 GiB+ dla samego Nimbusa).',
   },
   fr_FR: {
     '98': 'Réseau de pairs',
@@ -1345,7 +1357,7 @@ export default {
     '60': 'Configurer Nethermind',
     '61': 'Configurer Nimbus',
     '62': 'Choisissez le stockage et les paramètres des pairs.',
-    '63': 'Choisissez un stockage disponible en lecture et écriture avant de démarrer le service.',
+    '63': 'Choisissez un stockage en écriture (150 Gio+ pour Nimbus ; SSD de 2 To+ recommandé avec Nethermind) avant de démarrer Nimbus. Ethereum Mainnet nécessite 32 Go+ de RAM (64 Go recommandés) ; lisez l’avertissement RAM dans Paramètres.',
     '64': 'Le service redémarre après modification. Vérifiez que les ports externes annoncés correspondent aux ports des pairs.',
     '65': 'Pairs : ${count}',
     '66': 'Fournit le moteur d’exécution Ethereum authentifié.',
@@ -1411,14 +1423,14 @@ export default {
     '58': 'Exécution : ${execution} ; consensus : ${consensus}',
     '59': 'Nombre de pairs indisponible',
     '105':
-      'Cet appareil dispose de moins de 16 Go de RAM. Exécuter Nimbus avec un client d’exécution peut provoquer des plantages par manque de mémoire. Gardez les limites de pairs basses et évitez d’autres services lourds en parallèle.',
+      'Ce serveur dispose de ~${total} de RAM et fonctionne sans swap. Exécuter Nimbus (~5 Gio) avec Nethermind nécessite 32 Go de RAM minimum (64 Go recommandés) et un SSD de 2 To+ pour la pile Ethereum complète. En dessous de 32 Go, le risque de plantage OOM est élevé — gardez les limites de pairs basses et arrêtez les autres services lourds.',
     '106': 'Disque de données StartOS (${free} libres / ${total})',
     '107':
-      'Accordez l’accès lecture/écriture à un volume partagé dans Volumes partagés du système avant de le sélectionner. Le consensus élagué du mainnet nécessite au moins 150 Gio. Changer de stockage ne déplace pas les données.',
+      'Accordez l’accès lecture/écriture à un volume partagé dans Volumes partagés du système avant de le sélectionner. Le consensus élagué du mainnet nécessite au moins 150 Gio (SSD de 2 To+ recommandé pour la pile complète avec Nethermind). Changer de stockage ne déplace pas les données.',
     '108':
       'Port TCP et UDP des pairs. QUIC utilise automatiquement le port suivant (+1). Modifier ce port réinitialise la sélection d’adresse publique et redémarre Nimbus.',
     '109':
-      'Des limites de pairs plus élevées consomment plus de RAM et de bande passante. Limité à 100 sur les appareils avec moins de 16 Go de RAM.',
+      'Des limites de pairs plus élevées consomment plus de RAM et de bande passante. Limité à 100 sur les appareils avec moins de 32 Go de RAM.',
     '110':
       'Le disque de données StartOS (${total}) est trop petit pour le consensus Ethereum Mainnet (au moins 150 Gio requis). Sélectionnez un volume partagé plus grand.',
     '111':
@@ -1730,5 +1742,9 @@ export default {
     '334':
       'Créneau, bloc d’exécution, proposeur, blobs L2, comité de synchronisation, temps BLS/état et graffiti.',
     '335': 'Identité du client Beacon',
+    '336':
+      'Ce serveur dispose de ~${total} de RAM et fonctionne sans swap. Nimbus utilise ~5 Gio de RAM seul (~11–16 Gio combinés avec Nethermind en mode Partagé/Minimal) ; prévoyez un SSD rapide de 2 To+ pour la pile Ethereum complète (150 Gio+ pour Nimbus seul).',
+    '337':
+      'Ce serveur dispose de ~${total} de RAM et fonctionne sans swap. Nimbus utilise ~5 Gio de RAM avec Nethermind (~11–16 Gio combinés en mode Partagé/Minimal — 32 Go est le minimum pratique ; 64 Go recommandés avec Bitcoin, Mempool et d’autres services lourds) et nécessite un SSD rapide de 2 To+ pour la pile Ethereum complète (150 Gio+ pour Nimbus seul).',
   },
 } satisfies Record<string, LangDict>

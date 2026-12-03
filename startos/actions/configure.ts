@@ -1,3 +1,4 @@
+import { totalmem } from 'node:os'
 import { sdk } from '../sdk'
 import { i18n } from '../i18n'
 import { storeJson } from '../fileModels/store.json'
@@ -17,6 +18,7 @@ import {
   findCheckpointProviderKey,
   formatStorageSize,
   isLowRam,
+  isPreferredRam,
   localDiskUsage,
   peerRangeStart,
   validateBlockRoot,
@@ -26,11 +28,27 @@ import {
 const { InputSpec, Value, Variants } = sdk
 const unset = '__choose__'
 
-const lowRamWarning = isLowRam()
-  ? i18n(
-      'This device has less than 16 GB of RAM. Running Nimbus alongside an execution client can cause out-of-memory crashes. Keep peer limits low and avoid running other heavy services at the same time.',
+function buildResourceWarning(): string {
+  // StartOS reserves ~1 GiB below host MemTotal for the OS/host.
+  const total = formatStorageSize(totalmem() + 1024 ** 3)
+
+  if (isLowRam()) {
+    return i18n(
+      'This server has ~${total} RAM and runs without swap. Running Nimbus (~5 GiB) alongside Nethermind requires 32 GB RAM minimum (64 GB preferred) and a 2 TB+ SSD for the full Ethereum stack. Running below 32 GB RAM risks OOM crashes — keep peer limits low and stop all other heavy services.',
+      { total },
     )
-  : null
+  }
+  if (isPreferredRam()) {
+    return i18n(
+      'This server has ~${total} RAM and runs without swap. Nimbus uses ~5 GiB RAM on its own (~11–16 GiB combined with Nethermind in Shared/Minimal mode); plan for a fast 2 TB+ SSD for the full Ethereum stack (150 GiB+ for Nimbus alone).',
+      { total },
+    )
+  }
+  return i18n(
+    'This server has ~${total} RAM and runs without swap. Nimbus uses ~5 GiB RAM alongside Nethermind (~11–16 GiB combined in Shared/Minimal mode — 32 GB is the practical minimum; 64 GB preferred if running Bitcoin, Mempool, and other heavy services) and requires a fast 2 TB+ SSD for the full Ethereum stack (150 GiB+ for Nimbus alone).',
+    { total },
+  )
+}
 
 const trustedBlockRootField = Value.text({
   name: i18n('Trusted block root (optional)'),
@@ -70,7 +88,7 @@ const inputSpec = InputSpec.of({
     return {
       name: i18n('Blockchain storage'),
       description: i18n(
-        'Grant read/write access to a shared volume in System Shared Volumes before selecting it. Mainnet pruned consensus needs at least 150 GiB. Changing storage does not move existing data.',
+        'Grant read/write access to a shared volume in System Shared Volumes before selecting it. Mainnet pruned consensus needs at least 150 GiB (2 TB+ SSD recommended for the full stack with Nethermind). Changing storage does not move existing data.',
       ),
       warning: null,
       default: unset,
@@ -140,7 +158,7 @@ const inputSpec = InputSpec.of({
     return {
       name: i18n('Target consensus peers'),
       description: i18n(
-        'Higher peer limits use more RAM and bandwidth. Capped at 100 on devices with less than 16 GB of RAM.',
+        'Higher peer limits use more RAM and bandwidth. Capped at 100 on devices with less than 32 GB of RAM.',
       ),
       warning: null,
       placeholder: null,
@@ -176,7 +194,7 @@ export const configure = sdk.Action.withInput(
     description: i18n(
       'Choose storage, checkpoint sync, peer limits, and thermal protection.',
     ),
-    warning: lowRamWarning,
+    warning: buildResourceWarning(),
     allowedStatuses: 'any',
     group: i18n('Configuration'),
     visibility: 'enabled',
