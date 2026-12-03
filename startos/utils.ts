@@ -9,6 +9,10 @@ export const DEFAULT_P2P_PORT = 9000
 export const PEER_RANGE_HOST_ID = 'peer-network'
 export const LOCAL_STORAGE_ID = '__local__'
 
+const chainMountpoint = '/chain'
+export const NIMBUS_DATA_DIR = `${chainMountpoint}/nimbus`
+export const NIMBUS_DB_DIR = `${NIMBUS_DATA_DIR}/db`
+
 export const DEFAULT_PEERS = 120
 export const MAX_PEERS = 250
 
@@ -99,6 +103,18 @@ export function storageReady(
   if (selected === LOCAL_STORAGE_ID) return true
   const grant = grants.find((volume) => volume.id === selected)
   return !!grant && !grant.readonly && grant.availability !== 'unavailable'
+}
+
+export function chainMounts(storage: string) {
+  const mounts = sdk.Mounts.of()
+  const options = {
+    subpath: null,
+    mountpoint: chainMountpoint,
+    readonly: false,
+  }
+  return storage === LOCAL_STORAGE_ID
+    ? mounts.mountVolume({ ...options, volumeId: 'chain' })
+    : mounts.mountSharedVolume({ ...options, id: storage })
 }
 
 export const numThreads = () =>

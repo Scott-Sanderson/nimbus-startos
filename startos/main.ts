@@ -3,10 +3,12 @@ import { i18n } from './i18n'
 import { storeJson } from './fileModels/store.json'
 import {
   BEACON_API_PORT,
-  LOCAL_STORAGE_ID,
+  NIMBUS_DATA_DIR,
+  NIMBUS_DB_DIR,
   PEER_RANGE_HOST_ID,
   asObject,
   beaconApi,
+  chainMounts,
   formatDuration,
   numThreads,
   publicIpv4s,
@@ -21,7 +23,13 @@ import {
   parseNimbusVersionLabel,
   SyncEstimate,
 } from './sync'
-import { BeaconSessionStatsTracker } from './explorer'
+import {
+  BeaconSessionStatsTracker,
+  parseMultiaddr,
+  type ParsedMultiaddr,
+} from './explorer'
+
+const nimbusBinary = '/home/user/nimbus_beacon_node'
 
 // Wakes on peer host or outbound gateway changes without making them restart Nimbus.
 function peerNetworkTrigger(
@@ -129,7 +137,7 @@ export const main = sdk.setupMain(async ({ effects }) =>
     let fullySynced =
       (await storeJson.read((s) => s.fullySynced).once()) ?? false
 
-    const base = sdk.Mounts.of()
+    const mounts = chainMounts(config.storage)
       .mountVolume({
         volumeId: 'config',
         subpath: null,
@@ -143,20 +151,6 @@ export const main = sdk.setupMain(async ({ effects }) =>
         mountpoint: '/run/engine-auth',
         readonly: true,
       })
-    const mounts =
-      config.storage === LOCAL_STORAGE_ID
-        ? base.mountVolume({
-            volumeId: 'chain',
-            subpath: null,
-            mountpoint: '/chain',
-            readonly: false,
-          })
-        : base.mountSharedVolume({
-            id: config.storage,
-            subpath: null,
-            mountpoint: '/chain',
-            readonly: false,
-          })
     const consensus = sdk.SubContainer.of(
       effects,
       { imageId: 'nimbus' },
@@ -172,7 +166,6 @@ export const main = sdk.setupMain(async ({ effects }) =>
     let syncConsecutiveErrors = 0
     let peersConsecutiveErrors = 0
     void sessionStats.persist(true)
-    const startedAt = Date.now()
 
     // Read once, never const: a gateway switch must not restart Nimbus.
     let startupExtIp: string | null = null
@@ -195,9 +188,9 @@ export const main = sdk.setupMain(async ({ effects }) =>
     } catch {}
 
     const command: [string, ...string[]] = [
-      '/home/user/nimbus_beacon_node',
+      nimbusBinary,
       '--network=mainnet',
-      '--data-dir=/chain/nimbus',
+      `--data-dir=${NIMBUS_DATA_DIR}`,
       '--netkey-file=/config/nimbus/netkey',
       '--insecure-netkey-password',
       '--non-interactive',
@@ -218,24 +211,36 @@ export const main = sdk.setupMain(async ({ effects }) =>
       '--enr-auto-update=true',
       '--history=prune',
     ]
-    const checkpointCommand: [string, ...string[]] | null = config.checkpointUrl
-      ? [
-          'sh',
-          '-c',
-          'test -d /chain/nimbus/db || exec "$@"',
-          'sh',
-          '/home/user/nimbus_beacon_node',
-          'trustedNodeSync',
-          '--network=mainnet',
-          '--data-dir=/chain/nimbus',
-          '--non-interactive',
-          `--trusted-node-url=${config.checkpointUrl}`,
-          '--backfill=false',
-          ...(config.trustedBlockRoot
-            ? [`--trusted-block-root=${config.trustedBlockRoot}`]
-            : []),
-        ]
-      : null
+    // A checkpoint database becomes live only after trustedNodeSync succeeds.
+    const checkpointCommand: [string, ...string[]] = [
+      'sh',
+      '-ec',
+      [
+        'db=$1; staging=$2; shift 2',
+        'rm -rf -- "$staging"',
+        'if [ -d "$db" ] || [ "$#" -eq 0 ]; then exit 0; fi',
+        `trap 'rm -rf -- "$staging"' EXIT`,
+        'mkdir -m 700 -- "$staging"',
+        '"$@" --data-dir="$staging"',
+        'mv -T -- "$staging/db" "$db"',
+      ].join('\n'),
+      'checkpoint-sync',
+      NIMBUS_DB_DIR,
+      `${NIMBUS_DATA_DIR}/.checkpoint-sync`,
+      ...(config.checkpointUrl
+        ? [
+            nimbusBinary,
+            'trustedNodeSync',
+            '--network=mainnet',
+            '--non-interactive',
+            `--trusted-node-url=${config.checkpointUrl}`,
+            '--backfill=false',
+            ...(config.trustedBlockRoot
+              ? [`--trusted-block-root=${config.trustedBlockRoot}`]
+              : []),
+          ]
+        : []),
+    ]
 
     return sdk.Daemons.of(effects)
       .addOneshot('prepare-nimbus', {
@@ -244,7 +249,10 @@ export const main = sdk.setupMain(async ({ effects }) =>
           command: [
             'sh',
             '-c',
-            'test ! -L /chain/nimbus && mkdir -p /chain/nimbus /config/nimbus && chown user:user /chain/nimbus /config/nimbus && chmod 700 /chain/nimbus /config/nimbus',
+            'test ! -L "$1" && mkdir -p -- "$@" && chown -- user:user "$@" && chmod -- 700 "$@"',
+            'prepare-nimbus',
+            NIMBUS_DATA_DIR,
+            '/config/nimbus',
           ],
           user: 'root',
         },
@@ -252,7 +260,7 @@ export const main = sdk.setupMain(async ({ effects }) =>
       })
       .addOneshot('checkpoint-sync', {
         subcontainer: consensus,
-        exec: { command: checkpointCommand ?? ['true'], user: 'user' },
+        exec: { command: checkpointCommand, user: 'user' },
         requires: ['prepare-nimbus'],
       })
       .addDaemon('nimbus', {
@@ -626,46 +634,45 @@ export const main = sdk.setupMain(async ({ effects }) =>
                 ),
               }
 
-            let advertisedIp: string | null = null
+            let advertised: ParsedMultiaddr | undefined
             try {
               const identity = asObject(
                 (await beaconApi('/eth/v1/node/identity')).data,
               )
               if (Array.isArray(identity?.discovery_addresses)) {
-                advertisedIp =
-                  identity.discovery_addresses
-                    .filter(
-                      (entry): entry is string => typeof entry === 'string',
-                    )
-                    .map(
-                      (entry) => /^\/ip4\/([^/]+)\/udp\/\d+\//.exec(entry)?.[1],
-                    )
-                    .find(Boolean) ?? null
+                advertised = identity.discovery_addresses
+                  .map(parseMultiaddr)
+                  .find(
+                    (address) =>
+                      address.ipVersion === 'IPv4' &&
+                      address.transport === 'UDP',
+                  )
               }
             } catch {}
 
-            if (!advertisedIp && Date.now() - startedAt < 120_000)
+            if (!advertised)
               return {
                 result: 'loading',
+                waiting: true,
                 message: i18n('Waiting for a public discovery address'),
               }
 
+            const { ip, port } = advertised
             if (
-              advertisedIp &&
-              !matchingOutbound.some((entry) => entry.address === advertisedIp)
+              port !== String(startPort) ||
+              !matchingOutbound.some((entry) => entry.address === ip)
             )
               return {
                 result: 'loading',
                 message: i18n(
                   'Advertising ${advertised} instead of ${expected}. Waiting for ENR update or restart Nimbus.',
                   {
-                    advertised: advertisedIp,
-                    expected: matchingOutbound[0].address,
+                    advertised: advertised.display,
+                    expected: `${matchingOutbound[0].address}:${startPort}`,
                   },
                 ),
               }
 
-            const ip = advertisedIp ?? matchingOutbound[0].address
             const other = enabledPublicIps.filter((a) => a !== ip).length
             return {
               result: 'success',

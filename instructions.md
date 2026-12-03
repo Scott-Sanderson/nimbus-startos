@@ -22,16 +22,16 @@ You get a notification when Nimbus finishes its initial sync. Wait until both Ni
 
 - **Consensus Sync** shows the sync stage, progress and estimated time left, then the current slot once synced. "Waiting for execution sync" means Nimbus is at the chain head and Nethermind is still catching up.
 - **Engine API** shows whether Nimbus can reach Nethermind. If it stays waiting, check Nethermind first.
-- **Peer Network** and **Peers** show whether other Ethereum nodes can reach you and how many are connected.
+- **Peer Network** checks your peer port and the advertised discovery address. **Peers** counts actual connections, including inbound peers.
 
 ### Accepting inbound peers
 
 Nimbus works with outbound connections only, but helps the network more when peers can reach it:
 
 - **Home router:** forward both peer ports (TCP and UDP) to your server, then enable the public address on the **Peer Network** interface.
-- **StartTunnel:** if you publish **Peer Network** through a tunnel to keep your home IP private, send Nimbus's outbound traffic through that same tunnel too; otherwise the Ethereum peers Nimbus connects to see your home IP. If you use the tunnel only because your router cannot forward ports, there is nothing else to change.
+- **StartTunnel:** enable the tunnel's public address on **Peer Network** and select the same tunnel for Nimbus's **Outbound Traffic**. Without the tunnel on outbound traffic, peers Nimbus connects to can see your home IP.
 
-**Peer Network** waits while the inbound and outbound gateways differ, and settles once both use the same one. Changing the peer port in **Settings** clears the public address on **Peer Network**; enable it again afterwards.
+**Peer Network** waits while the gateways differ or Nimbus has not advertised the matching discovery address and port. Changing the peer port in **Settings** clears the public address on **Peer Network**; enable it again afterwards.
 
 ### Actions
 

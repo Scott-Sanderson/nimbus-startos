@@ -1,7 +1,12 @@
 import { sdk } from '../sdk'
 import { i18n } from '../i18n'
 import { storeJson } from '../fileModels/store.json'
-import { LOCAL_STORAGE_ID, storageReady } from '../utils'
+import {
+  NIMBUS_DATA_DIR,
+  NIMBUS_DB_DIR,
+  chainMounts,
+  storageReady,
+} from '../utils'
 
 export const resetDatabase = sdk.Action.withoutInput(
   'reset-database',
@@ -30,23 +35,18 @@ export const resetDatabase = sdk.Action.withoutInput(
     await sdk.SubContainer.withTemp(
       effects,
       { imageId: 'nimbus' },
-      store.storage === LOCAL_STORAGE_ID
-        ? sdk.Mounts.of().mountVolume({
-            volumeId: 'chain',
-            subpath: null,
-            mountpoint: '/chain',
-            readonly: false,
-          })
-        : sdk.Mounts.of().mountSharedVolume({
-            id: store.storage,
-            subpath: null,
-            mountpoint: '/chain',
-            readonly: false,
-          }),
+      chainMounts(store.storage),
       'reset-database',
       (subc) =>
         subc.execFail(
-          ['sh', '-c', 'test ! -L /chain/nimbus && rm -rf /chain/nimbus/db'],
+          [
+            'sh',
+            '-c',
+            'test ! -L "$1" && rm -rf -- "$2"',
+            'reset-database',
+            NIMBUS_DATA_DIR,
+            NIMBUS_DB_DIR,
+          ],
           { user: 'root' },
         ),
     )

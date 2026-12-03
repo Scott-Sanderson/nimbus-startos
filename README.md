@@ -43,7 +43,7 @@ The package runs the unmodified upstream `statusim/nimbus-eth2` multi-architectu
 
 Subcontainers:
 
-- **`nimbus`** — runs the `prepare-nimbus` oneshot (creates `/chain/nimbus` and `/config/nimbus`, owned by `user`; refuses a symlinked `/chain/nimbus`), then the `checkpoint-sync` oneshot (`trustedNodeSync` from the configured checkpoint URL, only while `/chain/nimbus/db` does not exist), and then the `nimbus` daemon, which gets 60 seconds to shut down cleanly.
+- **`nimbus`** — runs the `prepare-nimbus` oneshot (creates `/chain/nimbus` and `/config/nimbus`, owned by `user`; refuses a symlinked `/chain/nimbus`), then the `checkpoint-sync` oneshot (`trustedNodeSync` from the configured checkpoint URL only when `/chain/nimbus/db` is absent; failed or interrupted downloads do not create the live database), and then the `nimbus` daemon, which gets 60 seconds to shut down cleanly.
 - **`reset-database`** — temporary, exists only while the Reset Consensus Database action deletes the database.
 
 Fixed flags: `--network=mainnet`, `--history=prune`, `--rest --rest-address=127.0.0.1 --rest-port=5052`, `--rest-statecache-size=3 --rest-statecache-ttl=60`, `--netkey-file=/config/nimbus/netkey --insecure-netkey-password`, `--enr-auto-update=true`. `--num-threads` is half the container's CPUs, clamped to 1–4. `--max-peers`, the peer ports, and the checkpoint flags come from Settings. At start the package looks up, once, an enabled public IPv4 on **Peer Network** whose gateway matches the outbound gateway and passes it as `--nat=extip:<ip>` (otherwise `--nat=none`); changing gateways later never restarts Nimbus, and `--enr-auto-update` moves the advertised address instead.
@@ -128,12 +128,12 @@ The package raises one task; it creates none on other services.
 
 ## Health Checks
 
-Six checks report on the node; the five after **Consensus API** run only once the daemon is up.
+Five checks report on the node. **Engine API** can report a missing execution engine before Nimbus starts; the remaining checks after **Consensus API** wait for the daemon.
 
 - **Consensus API** (`nimbus`, daemon readiness, 120 s grace): `GET /eth/v1/node/version`. After the first success, one timeout is tolerated while port 5052 still listens. A failure after startup means Nimbus crashed or hung; read the logs.
 - **Engine API** (`execution-connection`): Nimbus's `el_offline` flag. Loading means Nethermind is starting, syncing its RPC, offline, or rejecting the JWT; check Nethermind's health first. Restarting Nimbus reloads `jwt.hex`.
 - **Consensus Sync** (`consensus-sync`): `/eth/v1/node/syncing` combined with Nimbus's `Slot start` log lines; reports forward-sync or backfill progress with rate and ETA, "at head, waiting for execution sync" while Nethermind catches up, and slot/epoch/finalized epoch when synced. Fails after two consecutive REST errors. Sends one notification the first time it reports synced.
-- **Peer Network** (`peer-ports`): checks that the range's external port matches the configured one, that an enabled public IPv4's gateway matches the outbound gateway, and that the ENR advertises that IP. Failure means the external port was reassigned; set it back to the configured port on **Peer Network**. Loading means the inbound and outbound gateways differ or the ENR has not updated yet (restarting Nimbus applies it at once). Success with "Outbound only" means no public address is enabled, so peers cannot dial in.
+- **Peer Network** (`peer-ports`): checks that the range's external port matches the configured one, that an enabled public IPv4's gateway matches the outbound gateway, and that the ENR advertises the matching IP and discovery port. It does not test external reachability. Failure means the external port was reassigned; set it back to the configured port on **Peer Network**. Loading means the gateways differ or Nimbus has not advertised the expected address and port yet. Success with "Outbound only" means no public IPv4 is enabled for inbound peers.
 - **Peers** (`peers`): connected peers against the configured limit, split inbound/outbound. Loading at 0 means discovery has not found peers yet or outbound traffic is blocked; below 10 is flagged as low. Fails after two consecutive REST errors.
 
 ## Backups and Restore
@@ -151,7 +151,7 @@ Backups copy the `config` volume wholesale (`ofVolumes('config')`): `store.json`
 3. History is always pruned (`--history=prune`); archive mode is not available.
 4. No validator client: keys, slashing protection and fee recipients are out of scope.
 5. The Beacon REST API is not exposed to other services or the network.
-6. Without a public IP enabled on Peer Network, Nimbus starts with `--nat=none` and logs `No public IP address found`; it still discovers its external address through discv5 and accepts only outbound peers.
+6. Without a public IPv4 enabled on Peer Network, Nimbus starts with `--nat=none` and may log `No public IP address found`. Outbound connections and discv5 discovery still work.
 
 ---
 
