@@ -4,18 +4,11 @@ This policy covers the Nimbus StartOS package: the code in this repository, any 
 carries, and how it configures and runs Nimbus. A vulnerability in Nimbus itself belongs
 with its upstream project; follow upstream's own security policy.
 
-<!--
-TODO: fill in the contact below, then delete these comments.
-See project-structure.md § SECURITY.md in the packaging guide.
--->
-
 ## Reporting a vulnerability
 
 Email your report privately, never in a public issue, pull request or discussion:
 
-<!-- TODO: an address you read, and the fingerprint and location of an OpenPGP key if you have one. -->
-
-- Email:
+- Email: scott@birbs.biz
 
 Include:
 
