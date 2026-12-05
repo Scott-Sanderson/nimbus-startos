@@ -64,7 +64,7 @@ export function decodeGraffiti(raw: unknown): string {
     text = bytes.subarray(0, end).toString('utf8')
   }
   const cleaned = text
-    .replace(/[\x00-\x1f\x7f]/g, '')
+    .replace(/[\p{C}\p{Zl}\p{Zp}]/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim()
   if (!cleaned) return ''
@@ -330,11 +330,14 @@ function normalizeOsArch(raw: string): string {
 
 // Agents look like `Lighthouse/v8.3.3-57c2abc/x86_64-linux` or `teku/teku/v25.10.0/linux-x86_64/corretto-java-21`.
 export function parseConsensusClient(agent: unknown): ParsedConsensusClient {
-  if (typeof agent !== 'string' || !agent.trim()) {
+  if (typeof agent !== 'string') {
     return { family: null, version: '—', osArch: '—' }
   }
-  const parts = agent
-    .trim()
+  const full = agent.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, ' ').trim()
+  if (!full) {
+    return { family: null, version: '—', osArch: '—' }
+  }
+  const parts = full
     .split('/')
     .map((p) => p.trim())
     .filter(Boolean)
@@ -342,7 +345,6 @@ export function parseConsensusClient(agent: unknown): ParsedConsensusClient {
     return { family: null, version: '—', osArch: '—' }
   }
 
-  const full = agent.trim()
   const matched = KNOWN_CONSENSUS_CLIENTS.find(([re]) => re.test(full))
   const family = matched ? matched[1] : parts[0].slice(0, 14)
 

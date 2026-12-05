@@ -275,17 +275,22 @@ export const beaconPulse = sdk.Action.withoutInput(
       }
     }
 
+    // Validator graffiti is chain data, not Markdown.
+    const codeSpan = (text: string) => {
+      const fence = '`'.repeat(1 + (text.match(/`/g)?.length ?? 0))
+      return `${fence} ${text} ${fence}`
+    }
     const graffitiEntries: string[] = []
     const seenGraffiti = new Set<string>()
     for (const b of recentBlocks) {
       if (b.graffiti && !seenGraffiti.has(b.graffiti)) {
         seenGraffiti.add(b.graffiti)
-        graffitiEntries.push(`\`${b.graffiti}\``)
+        graffitiEntries.push(codeSpan(b.graffiti))
         if (graffitiEntries.length >= 8) break
       }
     }
     if (graffitiEntries.length === 0 && headGraffiti) {
-      graffitiEntries.push(`\`${headGraffiti}\``)
+      graffitiEntries.push(codeSpan(headGraffiti))
     }
     if (graffitiEntries.length > 0) {
       md.push(

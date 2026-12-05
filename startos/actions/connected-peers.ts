@@ -150,17 +150,23 @@ export const connectedPeers = sdk.Action.withoutInput(
     if (quicCount > 0) badges.push(i18n('⚡ QUIC Pioneer'))
     md.push(i18n('**Badges**: ${badges}', { badges: badges.join(' • ') }))
 
+    const clientFence = '`'.repeat(
+      Math.max(
+        3,
+        ...sortedClients.map(([f]) => (f.match(/`/g)?.length ?? 0) + 1),
+      ),
+    )
     md.push(
       '',
       i18n('**Consensus client diversity** (${count} distinct clients)', {
         count: String(distinctKnownClients),
       }),
-      '```',
+      clientFence,
       ...sortedClients.map(([family, count]) => {
         const pct = Math.round((count / total) * 100)
         return `${pad(family, 12)} ${renderBar(count / total, 16)} ${String(pct).padStart(3)}% (${count})`
       }),
-      '```',
+      clientFence,
       `_${i18n('Running Nimbus strengthens Ethereum’s consensus client diversity.')}_`,
     )
 
