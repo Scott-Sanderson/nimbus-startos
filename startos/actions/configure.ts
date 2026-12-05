@@ -265,6 +265,12 @@ export const configure = sdk.Action.withInput(
       }
     }
 
+    // The interface watcher cannot bind a new range over the old one.
+    if (previous && previous.consensusPort !== consensusPort)
+      await sdk.MultiHost.of(effects, PEER_RANGE_HOST_ID).retirePort(
+        previous.consensusPort,
+      )
+
     await storeJson.merge(effects, {
       storage: input.storage,
       consensusPort,
@@ -272,10 +278,5 @@ export const configure = sdk.Action.withInput(
       checkpointUrl,
       trustedBlockRoot,
     })
-
-    if (previous && previous.consensusPort !== consensusPort)
-      await sdk.MultiHost.of(effects, PEER_RANGE_HOST_ID).retirePort(
-        previous.consensusPort,
-      )
   },
 )
