@@ -33,7 +33,7 @@ export default {
     '28': 'Red de pares',
     '29': 'Descubrimiento de pares, TCP y QUIC. Elija una puerta de enlace aquí. El tráfico saliente se configura por separado en Tráfico saliente del servicio; seleccione allí la misma puerta de enlace si lo desea.',
     '30': 'Unidad de datos de StartOS (${free} libres / ${total})',
-    '31': 'Conceda acceso de lectura y escritura a un volumen compartido en Volúmenes compartidos del sistema antes de seleccionarlo. El consenso podado de mainnet necesita al menos 150 GiB (se recomienda SSD de 2 TB+ para la pila completa con Nethermind). Cambiar el almacenamiento no mueve los datos existentes.',
+    '31': 'Conceda acceso de lectura y escritura a un volumen compartido en Volúmenes compartidos del sistema antes de seleccionarlo. Los volúmenes de red y los que no están disponibles en este momento aparecen atenuados: los datos de la cadena necesitan un disco local. El consenso podado de mainnet necesita al menos 150 GiB (se recomienda SSD de 2 TB+ para la pila completa con Nethermind). Cambiar el almacenamiento no mueve los datos existentes.',
     '32': 'Puerto TCP y UDP de Red de pares; QUIC usa el puerto siguiente (+1). Nimbus anuncia estos puertos a los pares, así que cámbielos solo si otro servicio ya los usa. Cambiar el puerto restablece la selección de dirección pública en Red de pares y reinicia Nimbus.',
     '33': 'Los puertos de pares y QUIC no pueden usar el puerto de API interno.',
     '34': 'El puerto de pares fue reasignado a ${assigned} (configurado ${configured}). Haga coincidir el puerto externo en Red de pares.',
@@ -49,11 +49,11 @@ export default {
     '44': 'Entrante',
     '45': 'IP:Puerto',
     '46': 'Servidor',
-    '47': 'Servidores HTTPS públicos de la lista comunitaria de sincronización por punto de control de Ethereum.',
+    '47': 'Servidores HTTPS públicos de la lista comunitaria de sincronización por punto de control de Ethereum. Un punto atenuado exige TLS 1.3, que Nimbus aún no admite; volverá a poder elegirse con una actualización posterior de Nimbus.',
     '48': 'URL de API beacon personalizada',
     '49': 'URL HTTP o HTTPS de una API beacon de Ethereum mainnet de confianza.',
     '50': 'Raíz de bloque de confianza (opcional)',
-    '51': 'Raíz de bloque finalizada opcional de 32 bytes (0x...) de una fuente independiente para fijar la verificación de cliente ligero del punto de control descargado.',
+    '51': 'Raíz de bloque finalizada opcional de 32 bytes (0x...) de una fuente independiente. Nimbus verifica con ella el punto de control descargado, por lo que esta API beacon debe servir datos de cliente ligero para esa raíz.',
     '52': 'Restablecer base de datos de consenso',
     '53': 'Elimina la base de datos de consenso para que el próximo inicio la reconstruya desde la fuente de punto de control de Ajustes, para recuperarse de una base de datos dañada o sustituir una sincronización lenta desde génesis.',
     '54': 'Mantenimiento',
@@ -80,7 +80,6 @@ export default {
     '75': 'Consenso sincronizado (completando historial: ${percent}%, ~${eta} restantes)',
     '76': 'La API de consenso está ocupada; reintentando…',
     '77': 'El recuento de pares no está disponible temporalmente; reintentando…',
-    '78': '${name} (no disponible)',
     '79': 'Conceda acceso de lectura y escritura a un volumen disponible e inténtelo de nuevo.',
     '80': 'ID de par: ${peerId}',
     '81': 'SO / Arq.',
@@ -190,6 +189,27 @@ export default {
     '165': 'IPv6: **${count}**',
     '166':
       'Explore en vivo sus pares de consenso de Ethereum: diversidad de clientes, entrantes frente a salientes, TCP frente a QUIC y el endpoint de cada par.',
+    '167':
+      'La sincronización desde el punto de control de ${host} falló (intento ${attempt}): ${reason}.',
+    '168':
+      'La sincronización desde el punto de control de ${host} falló (intento ${attempt}).',
+    '169':
+      'Sincronización desde punto de control: inicializando la base de datos desde ${host} (${size} descargados)',
+    '170': 'Sincronización desde punto de control: conectando con ${host}',
+    '171':
+      'Reintentando; si esto continúa, elija otra fuente de punto de control en Ajustes.',
+    '172':
+      'Reintentando; si esto continúa, quite la raíz de bloque de confianza o elija otra fuente de punto de control en Ajustes.',
+    '173':
+      '${name}: temporalmente no disponible hasta que Nimbus admita TLS 1.3',
+    '174':
+      'Nimbus no puede conectarse a ese punto de control hasta que admita TLS 1.3. Elija otro.',
+    '175':
+      'La sincronización desde el punto de control no pudo escribir en el almacenamiento de la cadena (intento ${attempt}). Compruebe que el volumen admite escritura y tiene espacio libre; reintentando.',
+    '176':
+      'Los volúmenes de red no pueden almacenar datos de la cadena. Elija la unidad de datos de StartOS o un volumen en un disco local.',
+    '177':
+      'El punto de control puede estar caído, o puede exigir ahora TLS 1.3, que Nimbus aún no admite.',
   },
   de_DE: {
     '0': 'Speicher wählen',
@@ -223,7 +243,7 @@ export default {
     '28': 'Peer-Netzwerk',
     '29': 'Peer-Erkennung, TCP und QUIC. Wählen Sie hier ein Gateway. Der ausgehende Datenverkehr wird separat in den Diensteinstellungen festgelegt; wählen Sie dort bei Bedarf dasselbe Gateway.',
     '30': 'StartOS-Datenlaufwerk (${free} frei / ${total})',
-    '31': 'Gewähren Sie Lese-/Schreibzugriff auf ein freigegebenes Volume unter System → Freigegebene Volumes, bevor Sie es auswählen. Ein bereinigter Mainnet-Konsens benötigt mindestens 150 GiB (2-TB+-SSD für den Gesamtstack mit Nethermind empfohlen). Ein Speicherwechsel verschiebt keine vorhandenen Daten.',
+    '31': 'Gewähren Sie Lese-/Schreibzugriff auf ein freigegebenes Volume unter System → Freigegebene Volumes, bevor Sie es auswählen. Netzwerk-Volumes und derzeit nicht verfügbare Volumes sind ausgegraut: Blockchain-Daten brauchen ein lokales Laufwerk. Ein bereinigter Mainnet-Konsens benötigt mindestens 150 GiB (2-TB+-SSD für den Gesamtstack mit Nethermind empfohlen). Ein Speicherwechsel verschiebt keine vorhandenen Daten.',
     '32': 'TCP- und UDP-Port für Peer-Netzwerk; QUIC verwendet den nächsten Port (+1). Nimbus kündigt diese Ports den Peers an; ändern Sie sie nur, wenn ein anderer Dienst sie bereits nutzt. Eine Änderung setzt die Auswahl der öffentlichen Adresse unter Peer-Netzwerk zurück und startet Nimbus neu.',
     '33': 'Peer- und QUIC-Ports dürfen nicht den internen API-Port verwenden.',
     '34': 'Peer-Port wurde auf ${assigned} umgeleitet (konfiguriert ${configured}). Passen Sie den externen Port unter Peer-Netzwerk an.',
@@ -239,11 +259,11 @@ export default {
     '44': 'Eingehend',
     '45': 'IP:Port',
     '46': 'Endpunkt',
-    '47': 'Öffentliche HTTPS-Endpunkte aus der von der Ethereum-Community gepflegten Checkpoint-Sync-Liste.',
+    '47': 'Öffentliche HTTPS-Endpunkte aus der von der Ethereum-Community gepflegten Checkpoint-Sync-Liste. Ein ausgegrauter Endpunkt verlangt TLS 1.3, das Nimbus noch nicht unterstützt; mit einem späteren Nimbus-Update wird er wieder wählbar.',
     '48': 'Eigene Beacon-API-URL',
     '49': 'HTTP- oder HTTPS-URL einer vertrauenswürdigen Ethereum-Mainnet-Beacon-API.',
     '50': 'Vertrauenswürdiger Block-Root (optional)',
-    '51': 'Optionaler 32-Byte-finalisierter Block-Root (0x...) aus einer unabhängigen Quelle zur Light-Client-Prüfung des heruntergeladenen Checkpoints.',
+    '51': 'Optionaler finalisierter 32-Byte-Block-Root (0x...) aus einer unabhängigen Quelle. Nimbus prüft den heruntergeladenen Checkpoint dagegen; diese Beacon-API muss daher Light-Client-Daten für diesen Root bereitstellen.',
     '52': 'Konsensdatenbank zurücksetzen',
     '53': 'Löscht die Konsensdatenbank, damit der nächste Start sie aus der Checkpoint-Quelle in den Einstellungen neu aufbaut – um eine beschädigte Datenbank zu reparieren oder eine langsame Synchronisierung ab Genesis zu ersetzen.',
     '54': 'Wartung',
@@ -270,7 +290,6 @@ export default {
     '75': 'Konsens synchronisiert (Historie wird nachgeladen: ${percent}%, ~${eta} verbleibend)',
     '76': 'Konsens-API ist ausgelastet; erneuter Versuch…',
     '77': 'Peer-Zahlen vorübergehend nicht verfügbar; erneuter Versuch…',
-    '78': '${name} (nicht verfügbar)',
     '79': 'Gewähren Sie Lese- und Schreibzugriff auf ein verfügbares Volume und versuchen Sie es erneut.',
     '80': 'Peer-ID: ${peerId}',
     '81': 'OS / Arch.',
@@ -378,6 +397,28 @@ export default {
     '165': 'IPv6: **${count}**',
     '166':
       'Erkunden Sie Ihre aktuellen Ethereum-Konsens-Peers: Client-Vielfalt, eingehend vs. ausgehend, TCP vs. QUIC und den Endpunkt jedes Peers.',
+    '167':
+      'Checkpoint-Synchronisierung von ${host} fehlgeschlagen (Versuch ${attempt}): ${reason}.',
+    '168':
+      'Checkpoint-Synchronisierung von ${host} fehlgeschlagen (Versuch ${attempt}).',
+    '169':
+      'Checkpoint-Synchronisierung: Datenbank wird von ${host} initialisiert (${size} heruntergeladen)',
+    '170':
+      'Checkpoint-Synchronisierung: Verbindung zu ${host} wird hergestellt',
+    '171':
+      'Erneuter Versuch; falls dies anhält, wählen Sie in den Einstellungen eine andere Checkpoint-Quelle.',
+    '172':
+      'Erneuter Versuch; falls dies anhält, entfernen Sie den vertrauenswürdigen Block-Root oder wählen Sie in den Einstellungen eine andere Checkpoint-Quelle.',
+    '173':
+      '${name}: vorübergehend nicht verfügbar, bis Nimbus TLS 1.3 unterstützt',
+    '174':
+      'Nimbus kann diesen Endpunkt erst erreichen, wenn es TLS 1.3 unterstützt. Wählen Sie einen anderen.',
+    '175':
+      'Die Checkpoint-Synchronisierung konnte nicht in den Blockchain-Speicher schreiben (Versuch ${attempt}). Prüfen Sie, ob das Volume beschreibbar ist und freien Speicherplatz hat; ein neuer Versuch folgt.',
+    '176':
+      'Netzwerk-Volumes können keine Blockchain-Daten aufnehmen. Wählen Sie das StartOS-Datenlaufwerk oder ein Volume auf einem lokalen Datenträger.',
+    '177':
+      'Der Endpunkt ist möglicherweise nicht erreichbar oder verlangt inzwischen TLS 1.3, das Nimbus noch nicht unterstützt.',
   },
   pl_PL: {
     '0': 'Wybierz pamięć',
@@ -411,7 +452,7 @@ export default {
     '28': 'Sieć węzłów',
     '29': 'Wykrywanie węzłów, TCP i QUIC. Wybierz tutaj bramę. Ruch wychodzący ustawia się osobno w ustawieniu ruchu wychodzącego usługi; w razie potrzeby wybierz tam tę samą bramę.',
     '30': 'Dysk danych StartOS (${free} wolnego / ${total})',
-    '31': 'Przyznaj dostęp do odczytu i zapisu woluminowi współdzielonemu w Woluminach współdzielonych systemu przed jego wyborem. Przycięty konsensus mainnet wymaga co najmniej 150 GiB (zalecany SSD 2 TB+ dla całego stosu z Nethermind). Zmiana pamięci nie przenosi danych.',
+    '31': 'Przyznaj dostęp do odczytu i zapisu woluminowi współdzielonemu w Woluminach współdzielonych systemu przed jego wyborem. Woluminy sieciowe i woluminy obecnie niedostępne są wyszarzone: dane łańcucha wymagają dysku lokalnego. Przycięty konsensus mainnet wymaga co najmniej 150 GiB (zalecany SSD 2 TB+ dla całego stosu z Nethermind). Zmiana pamięci nie przenosi danych.',
     '32': 'Port TCP i UDP dla Sieci peerów; QUIC używa następnego portu (+1). Nimbus ogłasza te porty peerom, więc zmieniaj je tylko wtedy, gdy używa ich już inna usługa. Zmiana portu resetuje wybór adresu publicznego w Sieci peerów i restartuje Nimbusa.',
     '33': 'Porty peerów i QUIC nie mogą używać wewnętrznego portu API.',
     '34': 'Port peerów został ponownie przypisany do ${assigned} (skonfigurowano ${configured}). Dopasuj port zewnętrzny w Sieci węzłów.',
@@ -427,11 +468,11 @@ export default {
     '44': 'Przych.',
     '45': 'IP:Port',
     '46': 'Punkt końcowy',
-    '47': 'Publiczne punkty HTTPS z utrzymywanej przez społeczność Ethereum listy synchronizacji z punktu kontrolnego.',
+    '47': 'Publiczne punkty HTTPS z utrzymywanej przez społeczność Ethereum listy synchronizacji z punktu kontrolnego. Wyszarzony punkt wymaga TLS 1.3, którego Nimbus jeszcze nie obsługuje; będzie znów dostępny po późniejszej aktualizacji Nimbus.',
     '48': 'Własny adres URL API beacon',
     '49': 'Adres HTTP lub HTTPS zaufanego API beacon sieci głównej Ethereum.',
     '50': 'Zaufany skrót bloku (opcjonalnie)',
-    '51': 'Opcjonalny 32-bajtowy sfinalizowany skrót bloku (0x...) z niezależnego źródła do przypięcia weryfikacji lekkiego klienta pobranego punktu kontrolnego.',
+    '51': 'Opcjonalny 32-bajtowy sfinalizowany skrót bloku (0x...) z niezależnego źródła. Nimbus weryfikuje względem niego pobrany punkt kontrolny, więc to API beacon musi udostępniać dane lekkiego klienta dla tego skrótu.',
     '52': 'Zresetuj bazę danych konsensusu',
     '53': 'Usuwa bazę danych konsensusu, aby przy następnym uruchomieniu została odbudowana ze źródła punktu kontrolnego w Ustawieniach — by naprawić uszkodzoną bazę lub zastąpić wolną synchronizację od genezy.',
     '54': 'Konserwacja',
@@ -458,7 +499,6 @@ export default {
     '75': 'Konsensus zsynchronizowany (uzupełnianie historii: ${percent}%, ~${eta} pozostało)',
     '76': 'API konsensusu jest zajęte; ponawianie…',
     '77': 'Liczba peerów chwilowo niedostępna; ponawianie…',
-    '78': '${name} (niedostępny)',
     '79': 'Przyznaj dostęp do odczytu i zapisu dostępnemu woluminowi i spróbuj ponownie.',
     '80': 'ID peera: ${peerId}',
     '81': 'System / Arch.',
@@ -567,6 +607,27 @@ export default {
     '165': 'IPv6: **${count}**',
     '166':
       'Przeglądaj na żywo swoich peerów konsensusu Ethereum: różnorodność klientów, przychodzące i wychodzące, TCP i QUIC oraz endpoint każdego peera.',
+    '167':
+      'Synchronizacja z punktu kontrolnego ${host} nie powiodła się (próba ${attempt}): ${reason}.',
+    '168':
+      'Synchronizacja z punktu kontrolnego ${host} nie powiodła się (próba ${attempt}).',
+    '169':
+      'Synchronizacja z punktu kontrolnego: inicjalizacja bazy danych z ${host} (pobrano ${size})',
+    '170': 'Synchronizacja z punktu kontrolnego: łączenie z ${host}',
+    '171':
+      'Ponawianie; jeśli problem się powtarza, wybierz inne źródło punktu kontrolnego w Ustawieniach.',
+    '172':
+      'Ponawianie; jeśli problem się powtarza, usuń zaufany skrót bloku lub wybierz inne źródło punktu kontrolnego w Ustawieniach.',
+    '173':
+      '${name}: tymczasowo niedostępny, dopóki Nimbus nie obsługuje TLS 1.3',
+    '174':
+      'Nimbus nie połączy się z tym punktem kontrolnym, dopóki nie obsługuje TLS 1.3. Wybierz inny.',
+    '175':
+      'Synchronizacja z punktu kontrolnego nie mogła zapisać danych w magazynie łańcucha (próba ${attempt}). Sprawdź, czy wolumin jest zapisywalny i ma wolne miejsce; ponawianie.',
+    '176':
+      'Woluminy sieciowe nie mogą przechowywać danych łańcucha. Wybierz dysk danych StartOS lub wolumin na dysku lokalnym.',
+    '177':
+      'Punkt kontrolny może nie działać albo wymagać już TLS 1.3, którego Nimbus jeszcze nie obsługuje.',
   },
   fr_FR: {
     '0': 'Choisir le stockage',
@@ -600,7 +661,7 @@ export default {
     '28': 'Réseau de pairs',
     '29': 'Découverte des pairs, TCP et QUIC. Choisissez une passerelle ici. Le trafic sortant se règle séparément dans le paramètre Trafic sortant du service ; choisissez-y la même passerelle si vous le souhaitez.',
     '30': 'Disque de données StartOS (${free} libres / ${total})',
-    '31': 'Accordez l’accès lecture/écriture à un volume partagé dans Volumes partagés du système avant de le sélectionner. Le consensus élagué du mainnet nécessite au moins 150 Gio (SSD de 2 To+ recommandé pour la pile complète avec Nethermind). Changer de stockage ne déplace pas les données.',
+    '31': 'Accordez l’accès lecture/écriture à un volume partagé dans Volumes partagés du système avant de le sélectionner. Les volumes réseau et les volumes actuellement indisponibles sont grisés : les données de la chaîne nécessitent un disque local. Le consensus élagué du mainnet nécessite au moins 150 Gio (SSD de 2 To+ recommandé pour la pile complète avec Nethermind). Changer de stockage ne déplace pas les données.',
     '32': 'Port TCP et UDP de Réseau de pairs ; QUIC utilise le port suivant (+1). Nimbus annonce ces ports aux pairs : ne les modifiez que si un autre service les utilise déjà. Modifier le port réinitialise la sélection d’adresse publique sur Réseau de pairs et redémarre Nimbus.',
     '33': 'Les ports des pairs et QUIC ne peuvent pas utiliser le port API interne.',
     '34': 'Le port des pairs a été réattribué à ${assigned} (configuré ${configured}). Faites correspondre le port externe dans Réseau de pairs.',
@@ -616,11 +677,11 @@ export default {
     '44': 'Entrant',
     '45': 'IP:Port',
     '46': 'Serveur',
-    '47': 'Serveurs HTTPS publics issus de la liste communautaire Ethereum de synchronisation par point de contrôle.',
+    '47': 'Serveurs HTTPS publics issus de la liste communautaire Ethereum de synchronisation par point de contrôle. Un point grisé exige TLS 1.3, que Nimbus ne prend pas encore en charge ; il redeviendra sélectionnable avec une mise à jour ultérieure de Nimbus.',
     '48': 'URL d’API beacon personnalisée',
     '49': 'URL HTTP ou HTTPS d’une API beacon Ethereum mainnet de confiance.',
     '50': 'Racine de bloc de confiance (optionnel)',
-    '51': 'Racine de bloc finalisée optionnelle de 32 octets (0x...) issue d’une source indépendante pour épingler la vérification client léger du point de contrôle téléchargé.',
+    '51': 'Racine de bloc finalisée optionnelle de 32 octets (0x...) issue d’une source indépendante. Nimbus vérifie le point de contrôle téléchargé par rapport à elle ; cette API beacon doit donc fournir les données de client léger pour cette racine.',
     '52': 'Réinitialiser la base de données de consensus',
     '53': 'Supprime la base de données de consensus pour que le prochain démarrage la reconstruise depuis la source de point de contrôle des Paramètres, afin de réparer une base corrompue ou de remplacer une synchronisation lente depuis la genèse.',
     '54': 'Maintenance',
@@ -647,7 +708,6 @@ export default {
     '75': 'Consensus synchronisé (remplissage de l’historique : ${percent}%, ~${eta} restant)',
     '76': 'API de consensus occupée ; nouvelle tentative…',
     '77': 'Nombre de pairs temporairement indisponible ; nouvelle tentative…',
-    '78': '${name} (indisponible)',
     '79': 'Accordez l’accès en lecture et écriture à un volume disponible, puis réessayez.',
     '80': 'ID de pair : ${peerId}',
     '81': 'OS / Arch.',
@@ -758,5 +818,26 @@ export default {
     '165': 'IPv6 : **${count}**',
     '166':
       'Explorez en direct vos pairs de consensus Ethereum : diversité des clients, entrants et sortants, TCP et QUIC, et l’endpoint de chaque pair.',
+    '167':
+      'La synchronisation depuis le point de contrôle ${host} a échoué (tentative ${attempt}) : ${reason}.',
+    '168':
+      'La synchronisation depuis le point de contrôle ${host} a échoué (tentative ${attempt}).',
+    '169':
+      'Synchronisation depuis un point de contrôle : initialisation de la base de données depuis ${host} (${size} téléchargés)',
+    '170': 'Synchronisation depuis un point de contrôle : connexion à ${host}',
+    '171':
+      'Nouvelle tentative ; si cela persiste, choisissez une autre source de point de contrôle dans les Paramètres.',
+    '172':
+      'Nouvelle tentative ; si cela persiste, supprimez la racine de bloc de confiance ou choisissez une autre source de point de contrôle dans les Paramètres.',
+    '173':
+      '${name} : temporairement indisponible tant que Nimbus ne prend pas en charge TLS 1.3',
+    '174':
+      'Nimbus ne peut pas se connecter à ce point de contrôle tant qu’il ne prend pas en charge TLS 1.3. Choisissez-en un autre.',
+    '175':
+      'La synchronisation depuis le point de contrôle n’a pas pu écrire dans le stockage de la chaîne (tentative ${attempt}). Vérifiez que le volume est accessible en écriture et dispose d’espace libre ; nouvelle tentative en cours.',
+    '176':
+      'Les volumes réseau ne peuvent pas contenir les données de la chaîne. Choisissez le disque de données StartOS ou un volume sur un disque local.',
+    '177':
+      'Le point de contrôle est peut-être hors service, ou exige désormais TLS 1.3, que Nimbus ne prend pas encore en charge.',
   },
 } satisfies Record<string, LangDict>

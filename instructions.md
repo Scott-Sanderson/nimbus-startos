@@ -9,8 +9,8 @@ Nimbus needs **Nethermind** installed and running on this server first, and plen
 ## Getting set up
 
 1. Run **Settings**; Nimbus cannot start until you do.
-2. Choose **Blockchain storage**: the StartOS data drive, if it has at least 150 GiB free, or a shared volume you have granted Nimbus read/write access to. Changing storage later does not move existing data.
-3. Keep the preselected community endpoint under **Initial checkpoint sync** so Nimbus reaches the chain head in minutes rather than weeks. For extra assurance, paste a **Trusted block root** (`0x…`) you got from an independent source; a dishonest checkpoint provider could otherwise mislead your node.
+2. Choose **Blockchain storage**: the StartOS data drive, if it has at least 150 GiB free, or a shared volume on a local disk that you have granted Nimbus read/write access to. Network volumes are not supported. Changing storage later does not move existing data.
+3. Keep the preselected community endpoint under **Initial checkpoint sync** so Nimbus reaches the chain head in minutes rather than weeks. An endpoint shown greyed out is temporarily unavailable: it requires TLS 1.3, which Nimbus does not support yet, and becomes selectable again with a later Nimbus update. A dishonest checkpoint provider could mislead your node; if you run or trust another beacon node, choose **Custom beacon API URL** instead, where you can also paste a **Trusted block root** (`0x…`) from an independent source for Nimbus to verify the download against.
 4. Pick a **Consensus peer port**. QUIC uses the next port up, so with 9000 Nimbus uses 9000 and 9001.
 5. Save, then start Nimbus.
 
@@ -20,7 +20,7 @@ You get a notification when Nimbus finishes its initial sync. Wait until both Ni
 
 ### Health checks
 
-- **Consensus Sync** shows the sync stage, progress and estimated time left, then the current slot once synced. "Waiting for execution sync" means Nimbus is at the chain head and Nethermind is still catching up.
+- **Consensus Sync** shows the sync stage, progress and estimated time left, then the current slot once synced. If it reports that checkpoint sync failed, choose another endpoint under **Initial checkpoint sync** in **Settings**. "Waiting for execution sync" means Nimbus is at the chain head and Nethermind is still catching up.
 - **Engine API** shows whether Nimbus can reach Nethermind. If it stays waiting, check Nethermind first.
 - **Peer Network** checks your peer port and the advertised discovery address. **Peers** counts actual connections, including inbound peers.
 

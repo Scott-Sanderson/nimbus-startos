@@ -6,6 +6,7 @@ import {
   BEACON_API_PORT,
   CHECKPOINT_PROVIDERS,
   CHECKPOINT_PROVIDER_VALUES,
+  DEFAULT_CHECKPOINT_PROVIDER,
   DEFAULT_P2P_PORT,
   DEFAULT_PEERS,
   LOCAL_STORAGE_ID,
@@ -13,10 +14,13 @@ import {
   NIMBUS_MIN_DISK_BYTES,
   PEER_RANGE_HOST_ID,
   PREFERRED_RAM_BYTES,
+  UNAVAILABLE_CHECKPOINT_PROVIDERS,
   findCheckpointProviderKey,
+  isUnreachableCheckpointUrl,
   formatStorageSize,
   localDiskUsage,
   quicPort,
+  supportsChainData,
   validateBlockRoot,
   validateCheckpointUrl,
 } from '../utils'
@@ -27,7 +31,7 @@ const unset = '__choose__'
 const trustedBlockRootField = Value.text({
   name: i18n('Trusted block root (optional)'),
   description: i18n(
-    'Optional 32-byte finalized block root (0x...) from an independent source to pin light-client verification of the downloaded checkpoint.',
+    'Optional 32-byte finalized block root (0x...) from an independent source. Nimbus verifies the downloaded checkpoint against it, so this beacon API must serve light-client data for that root.',
   ),
   required: false,
   default: null,
@@ -50,19 +54,24 @@ const inputSpec = InputSpec.of({
       [unset]: i18n('Choose storage'),
       [LOCAL_STORAGE_ID]: localLabel,
     }
-    for (const grant of writableGrants) {
-      values[grant.id] =
-        grant.availability === 'unavailable'
-          ? i18n('${name} (unavailable)', { name: grant.name })
-          : grant.name
-    }
     const selected = await storeJson.read((s) => s.storage).once()
+    // Labels are the volumes' own unique names: StartOS maps a label back to its id.
+    // The volume already in use stays selectable; a save still needs it to be available.
+    const unusable: string[] = []
+    for (const grant of writableGrants) {
+      values[grant.id] = grant.name
+      if (
+        grant.id !== selected &&
+        (!supportsChainData(grant) || grant.availability === 'unavailable')
+      )
+        unusable.push(grant.id)
+    }
     if (selected && selected !== LOCAL_STORAGE_ID && !values[selected])
       values[selected] = i18n('Previously selected volume is unavailable')
     return {
       name: i18n('Blockchain storage'),
       description: i18n(
-        'Grant read/write access to a shared volume in System Shared Volumes before selecting it. Mainnet pruned consensus needs at least 150 GiB (2 TB+ SSD recommended for the full stack with Nethermind). Changing storage does not move existing data.',
+        'Grant read/write access to a shared volume in System Shared Volumes before selecting it. Network volumes and volumes that are currently unavailable are greyed out: blockchain data needs a local disk. Mainnet pruned consensus needs at least 150 GiB (2 TB+ SSD recommended for the full stack with Nethermind). Changing storage does not move existing data.',
       ),
       warning:
         totalmem() >= PREFERRED_RAM_BYTES
@@ -73,7 +82,7 @@ const inputSpec = InputSpec.of({
             ),
       default: unset,
       values,
-      disabled: false,
+      disabled: unusable.length ? unusable : false,
     }
   }),
 
@@ -87,15 +96,28 @@ const inputSpec = InputSpec.of({
       provider: {
         name: i18n('Community checkpoint endpoint (recommended)'),
         spec: InputSpec.of({
-          endpoint: Value.select({
+          endpoint: Value.dynamicSelect(async () => ({
             name: i18n('Endpoint'),
             description: i18n(
-              'Public HTTPS endpoints from Ethereum’s community-maintained checkpoint sync list.',
+              'Public HTTPS endpoints from Ethereum’s community-maintained checkpoint sync list. A greyed-out endpoint requires TLS 1.3, which Nimbus does not support yet; it becomes selectable again in a later Nimbus update.',
             ),
-            default: 'ethstaker',
-            values: CHECKPOINT_PROVIDER_VALUES,
-          }),
-          trustedBlockRoot: trustedBlockRootField,
+            default: DEFAULT_CHECKPOINT_PROVIDER,
+            values: {
+              ...CHECKPOINT_PROVIDER_VALUES,
+              ...Object.fromEntries(
+                UNAVAILABLE_CHECKPOINT_PROVIDERS.map((key) => [
+                  key,
+                  i18n(
+                    '${name}: temporarily unavailable until Nimbus supports TLS 1.3',
+                    {
+                      name: CHECKPOINT_PROVIDER_VALUES[key],
+                    },
+                  ),
+                ]),
+              ),
+            },
+            disabled: [...UNAVAILABLE_CHECKPOINT_PROVIDERS],
+          })),
         }),
       },
       custom: {
@@ -162,16 +184,15 @@ export const configure = sdk.Action.withInput(
   async () => {
     const store = await storeJson.read().once()
     if (!store) return undefined
-    const preset = store.checkpointUrl
-      ? findCheckpointProviderKey(store.checkpointUrl)
-      : null
     const trustedBlockRoot = store.trustedBlockRoot || null
+    // A trusted block root exists only on the custom variant.
+    const preset =
+      store.checkpointUrl && !trustedBlockRoot
+        ? findCheckpointProviderKey(store.checkpointUrl)
+        : null
     // An empty checkpointUrl means genesis once storage has been chosen.
     const checkpointSync = preset
-      ? {
-          selection: 'provider' as const,
-          value: { endpoint: preset, trustedBlockRoot },
-        }
+      ? { selection: 'provider' as const, value: { endpoint: preset } }
       : store.checkpointUrl
         ? {
             selection: 'custom' as const,
@@ -180,7 +201,7 @@ export const configure = sdk.Action.withInput(
         : store.storage === null
           ? {
               selection: 'provider' as const,
-              value: { endpoint: 'ethstaker' as const, trustedBlockRoot: null },
+              value: { endpoint: DEFAULT_CHECKPOINT_PROVIDER },
             }
           : { selection: 'genesis' as const, value: {} }
 
@@ -219,6 +240,12 @@ export const configure = sdk.Action.withInput(
         throw new Error(
           i18n('Grant read/write access to an available volume and try again.'),
         )
+      if (!supportsChainData(grant) && previous?.storage !== input.storage)
+        throw new Error(
+          i18n(
+            'Network volumes cannot hold blockchain data. Choose the StartOS data drive or a volume on a local disk.',
+          ),
+        )
     }
 
     const consensusPort = input.consensusPort
@@ -233,25 +260,26 @@ export const configure = sdk.Action.withInput(
     let checkpointUrl = ''
     let trustedBlockRoot = ''
     if (input.checkpointSync.selection === 'provider') {
-      checkpointUrl =
-        CHECKPOINT_PROVIDERS[input.checkpointSync.value.endpoint].url
-      try {
-        trustedBlockRoot = validateBlockRoot(
-          input.checkpointSync.value.trustedBlockRoot,
-        )
-      } catch {
+      const endpoint = input.checkpointSync.value.endpoint
+      if (UNAVAILABLE_CHECKPOINT_PROVIDERS.includes(endpoint))
         throw new Error(
           i18n(
-            'Enter a valid 32-byte hex block root (64 hexadecimal characters, optional 0x prefix).',
+            'Nimbus cannot connect to that endpoint until it supports TLS 1.3. Choose another one.',
           ),
         )
-      }
+      checkpointUrl = CHECKPOINT_PROVIDERS[endpoint].url
     } else if (input.checkpointSync.selection === 'custom') {
       try {
         checkpointUrl = validateCheckpointUrl(input.checkpointSync.value.url)
       } catch {
         throw new Error(i18n('Enter a valid HTTP or HTTPS beacon API URL.'))
       }
+      if (isUnreachableCheckpointUrl(checkpointUrl))
+        throw new Error(
+          i18n(
+            'Nimbus cannot connect to that endpoint until it supports TLS 1.3. Choose another one.',
+          ),
+        )
       try {
         trustedBlockRoot = validateBlockRoot(
           input.checkpointSync.value.trustedBlockRoot,
@@ -277,6 +305,7 @@ export const configure = sdk.Action.withInput(
       consensusPeers: input.consensusPeers,
       checkpointUrl,
       trustedBlockRoot,
+      ...(previous?.storage !== input.storage ? { fullySynced: false } : {}),
     })
   },
 )

@@ -16,12 +16,18 @@ import {
   storageReady,
 } from './utils'
 import {
+  CHECKPOINT_FAILED,
+  CHECKPOINT_STORAGE_FAILED,
+  CHECKPOINT_READY,
+  CHECKPOINT_STARTED,
+  CheckpointSyncTracker,
   consensusHeadSlot,
   ConsensusLogTracker,
   consensusSlotProgress,
   consensusSyncState,
   parseNimbusVersionLabel,
   SyncEstimate,
+  SyncedHold,
 } from './sync'
 import {
   BeaconSessionStatsTracker,
@@ -30,6 +36,7 @@ import {
 } from './explorer'
 
 const nimbusBinary = '/home/user/nimbus_beacon_node'
+const SYNC_POLL_MS = 30_000
 
 // Wakes on peer host or outbound gateway changes without making them restart Nimbus.
 function peerNetworkTrigger(
@@ -95,8 +102,11 @@ function peerNetworkTrigger(
   }
 }
 
-export const main = sdk.setupMain(async ({ effects }) =>
-  sdk.Daemons.dynamic(effects, async ({ effects }) => {
+export const main = sdk.setupMain(async ({ effects }) => {
+  // Recomputing the flag for an unchanged configuration would restart Nimbus.
+  let nat: { key: string; flag: string } | null = null
+
+  return sdk.Daemons.dynamic(effects, async ({ effects }) => {
     const config = await storeJson
       .read((s) => ({
         storage: s.storage,
@@ -120,6 +130,8 @@ export const main = sdk.setupMain(async ({ effects }) =>
       return sdk.Daemons.of(effects).addHealthCheck('execution-connection', {
         ready: {
           display: i18n('Engine API'),
+          trigger: sdk.trigger.statusTrigger(30_000, { starting: 5_000 }),
+          gracePeriod: 0,
           fn: async () => ({
             result: 'failure',
             message: i18n('Waiting for the execution engine'),
@@ -158,8 +170,11 @@ export const main = sdk.setupMain(async ({ effects }) =>
       'nimbus',
     )
     const syncEstimate = new SyncEstimate()
+    const syncedHold = new SyncedHold(SYNC_POLL_MS * 1.5)
     const logTracker = new ConsensusLogTracker()
+    const checkpoint = new CheckpointSyncTracker()
     const sessionStats = new BeaconSessionStatsTracker()
+    let apiReady = false
     let apiEverReady = false
     let apiVersionLabel: string | null = null
     let apiConsecutiveErrors = 0
@@ -168,23 +183,36 @@ export const main = sdk.setupMain(async ({ effects }) =>
     void sessionStats.persist(true)
 
     // Read once, never const: a gateway switch must not restart Nimbus.
-    let startupExtIp: string | null = null
+    const natKey = JSON.stringify([config, engine])
+    let natFlag = nat?.key === natKey ? nat.flag : null
+    if (natFlag === null) {
+      let extIp: string | null = null
+      natFlag = '--nat=none'
+      try {
+        const enabledIps = await sdk.host
+          .getOwn(effects, PEER_RANGE_HOST_ID, (h) => {
+            const range = h?.bindingRanges[startPort]
+            return range?.enabled ? publicIpv4s(range.addresses.effective) : []
+          })
+          .once()
+        if (enabledIps && enabledIps.length > 0) {
+          const gw = await sdk.host.getAddressGateways(
+            effects,
+            PEER_RANGE_HOST_ID,
+            enabledIps,
+          )
+          extIp =
+            gw.addresses.find((e) => e.gateway === gw.outbound)?.address ?? null
+        }
+        if (extIp) natFlag = `--nat=extip:${extIp}`
+      } catch {}
+      // Kept even when the lookup failed: --enr-auto-update still finds the address.
+      nat = { key: natKey, flag: natFlag }
+    }
+
+    let checkpointHost = config.checkpointUrl
     try {
-      const enabledIps = await sdk.host
-        .getOwn(effects, PEER_RANGE_HOST_ID, (h) => {
-          const range = h?.bindingRanges[startPort]
-          return range?.enabled ? publicIpv4s(range.addresses.effective) : []
-        })
-        .once()
-      if (enabledIps && enabledIps.length > 0) {
-        const gw = await sdk.host.getAddressGateways(
-          effects,
-          PEER_RANGE_HOST_ID,
-          enabledIps,
-        )
-        startupExtIp =
-          gw.addresses.find((e) => e.gateway === gw.outbound)?.address ?? null
-      }
+      checkpointHost = new URL(config.checkpointUrl).host
     } catch {}
 
     const command: [string, ...string[]] = [
@@ -207,7 +235,7 @@ export const main = sdk.setupMain(async ({ effects }) =>
       `--rest-port=${BEACON_API_PORT}`,
       '--rest-statecache-size=3',
       '--rest-statecache-ttl=60',
-      startupExtIp ? `--nat=extip:${startupExtIp}` : '--nat=none',
+      natFlag,
       '--enr-auto-update=true',
       '--history=prune',
     ]
@@ -217,12 +245,18 @@ export const main = sdk.setupMain(async ({ effects }) =>
       '-ec',
       [
         'db=$1; staging=$2; shift 2',
-        'rm -rf -- "$staging"',
-        'if [ -d "$db" ] || [ "$#" -eq 0 ]; then exit 0; fi',
+        // The sleep spaces out retries against a public endpoint.
+        `fail() { printf '\\n%s\\n' "$1"; sleep 60; exit 1; }`,
+        `rm -rf -- "$staging" || fail '${CHECKPOINT_STORAGE_FAILED}'`,
+        `if [ -d "$db" ] || [ "$#" -eq 0 ]; then echo '${CHECKPOINT_READY}'; exit 0; fi`,
         `trap 'rm -rf -- "$staging"' EXIT`,
-        'mkdir -m 700 -- "$staging"',
-        '"$@" --data-dir="$staging"',
-        'mv -T -- "$staging/db" "$db"',
+        `mkdir -m 700 -- "$staging" || fail '${CHECKPOINT_STORAGE_FAILED}'`,
+        `echo '${CHECKPOINT_STARTED}'`,
+        'if "$@" --data-dir="$staging"; then',
+        `  mv -T -- "$staging/db" "$db" || fail '${CHECKPOINT_STORAGE_FAILED}'`,
+        `  printf '\\n%s\\n' '${CHECKPOINT_READY}'; exit 0`,
+        'fi',
+        `fail '${CHECKPOINT_FAILED}'`,
       ].join('\n'),
       'checkpoint-sync',
       NIMBUS_DB_DIR,
@@ -260,7 +294,18 @@ export const main = sdk.setupMain(async ({ effects }) =>
       })
       .addOneshot('checkpoint-sync', {
         subcontainer: consensus,
-        exec: { command: checkpointCommand, user: 'user' },
+        exec: {
+          command: checkpointCommand,
+          user: 'user',
+          onStdout: (chunk) => {
+            process.stdout.write(chunk)
+            checkpoint.feed(chunk)
+          },
+          onStderr: (chunk) => {
+            process.stderr.write(chunk)
+            checkpoint.feed(chunk)
+          },
+        },
         requires: ['prepare-nimbus'],
       })
       .addDaemon('nimbus', {
@@ -283,12 +328,13 @@ export const main = sdk.setupMain(async ({ effects }) =>
         ready: {
           display: i18n('Consensus API'),
           gracePeriod: 120_000,
-          fn: async () => {
+          fn: async (signal) => {
             try {
               const label = parseNimbusVersionLabel(
-                (await beaconApi('/eth/v1/node/version')).data,
+                (await beaconApi('/eth/v1/node/version', signal)).data,
               )
               if (label) apiVersionLabel = label
+              apiReady = true
               apiEverReady = true
               apiConsecutiveErrors = 0
               return {
@@ -300,6 +346,8 @@ export const main = sdk.setupMain(async ({ effects }) =>
                   : i18n('Consensus API is ready'),
               }
             } catch {
+              // A stopped check's result is discarded; it must not count as a failure.
+              if (signal.aborted) return { result: 'starting', message: null }
               apiConsecutiveErrors++
               // Once ready, one timeout with the port still listening is not a failure.
               if (apiEverReady && apiConsecutiveErrors < 2) {
@@ -317,6 +365,7 @@ export const main = sdk.setupMain(async ({ effects }) =>
                 )
                 if (listening.result === 'success') return listening
               }
+              apiReady = false
               return {
                 result: 'failure',
                 message: i18n('Waiting for the consensus API'),
@@ -334,10 +383,10 @@ export const main = sdk.setupMain(async ({ effects }) =>
             loading: 5_000,
             failure: 10_000,
           }),
-          fn: async () => {
+          fn: async (signal) => {
             try {
               const status = asObject(
-                (await beaconApi('/eth/v1/node/syncing')).data,
+                (await beaconApi('/eth/v1/node/syncing', signal)).data,
               )
               if (status?.el_offline === false)
                 return {
@@ -365,16 +414,77 @@ export const main = sdk.setupMain(async ({ effects }) =>
       .addHealthCheck('consensus-sync', {
         ready: {
           display: i18n('Consensus Sync'),
-          trigger: sdk.trigger.statusTrigger(30_000, {
+          trigger: sdk.trigger.statusTrigger(SYNC_POLL_MS, {
             starting: 5_000,
             loading: 10_000,
             failure: 10_000,
           }),
-          fn: async () => {
+          fn: async (signal) => {
+            // Nimbus starts only after checkpoint sync, so a ready API outranks the tracker.
+            if (!apiReady) {
+              const bootstrap = checkpoint.current()
+              if (bootstrap.stage === 'failed' && bootstrap.storage)
+                return {
+                  result: 'failure',
+                  message: i18n(
+                    'Checkpoint sync could not write to the blockchain storage (attempt ${attempt}). Check that the volume is writable and has free space; retrying.',
+                    { attempt: String(bootstrap.attempts) },
+                  ),
+                }
+              if (bootstrap.stage === 'failed') {
+                const failure = bootstrap.reason
+                  ? i18n(
+                      'Checkpoint sync from ${host} failed (attempt ${attempt}): ${reason}.',
+                      {
+                        host: checkpointHost,
+                        attempt: String(bootstrap.attempts),
+                        reason: bootstrap.reason,
+                      },
+                    )
+                  : i18n(
+                      'Checkpoint sync from ${host} failed (attempt ${attempt}).',
+                      {
+                        host: checkpointHost,
+                        attempt: String(bootstrap.attempts),
+                      },
+                    )
+                const advice = config.trustedBlockRoot
+                  ? i18n(
+                      'Retrying; if this continues, remove the trusted block root or choose another checkpoint source in Settings.',
+                    )
+                  : i18n(
+                      'Retrying; if this continues, choose another checkpoint source in Settings.',
+                    )
+                // Nimbus reports a refused TLS handshake as a failed download.
+                const cause = bootstrap.reason?.startsWith('Unable to download')
+                  ? ` ${i18n('The endpoint may be down, or may now require TLS 1.3, which Nimbus does not support yet.')}`
+                  : ''
+                return {
+                  result: 'failure',
+                  message: `${failure}${cause} ${advice}`,
+                }
+              }
+              // No daemon runs yet: this is start-up, not a node catching up.
+              if (bootstrap.stage === 'running')
+                return {
+                  result: 'starting',
+                  message: bootstrap.downloaded
+                    ? i18n(
+                        'Checkpoint sync: initializing the database from ${host} (${size} downloaded)',
+                        { host: checkpointHost, size: bootstrap.downloaded },
+                      )
+                    : i18n('Checkpoint sync: connecting to ${host}', {
+                        host: checkpointHost,
+                      }),
+                }
+              return { result: 'starting', message: null }
+            }
             try {
-              const status = (await beaconApi('/eth/v1/node/syncing')).data
-              const state = consensusSyncState(status)
-              if (state === 'unknown') throw new Error('Invalid status')
+              const status = (await beaconApi('/eth/v1/node/syncing', signal))
+                .data
+              const reported = consensusSyncState(status)
+              if (reported === 'unknown') throw new Error('Invalid status')
+              const state = syncedHold.apply(reported, status)
               syncConsecutiveErrors = 0
               const logSync = logTracker.current()
               const telemetry = logTracker.telemetry()
@@ -490,7 +600,7 @@ export const main = sdk.setupMain(async ({ effects }) =>
                       ),
                 }
               }
-              if (!fullySynced) {
+              if (!fullySynced && !signal.aborted) {
                 fullySynced = true
                 void sdk.notification
                   .create(effects, {
@@ -554,6 +664,24 @@ export const main = sdk.setupMain(async ({ effects }) =>
                 message: i18n('Consensus is synced'),
               }
             } catch {
+              // A stopped check's result is discarded; it must not count as a failure.
+              if (signal.aborted) return { result: 'starting', message: null }
+              // On a stop Nimbus exits before this check does: report that, not a failure.
+              const listening = await sdk.healthCheck.checkPortListening(
+                effects,
+                BEACON_API_PORT,
+                {
+                  successMessage: '',
+                  errorMessage: i18n('Waiting for the consensus API'),
+                },
+              )
+              if (listening.result !== 'success') {
+                apiReady = false
+                return {
+                  result: 'starting',
+                  message: i18n('Waiting for the consensus API'),
+                }
+              }
               syncConsecutiveErrors++
               if (syncConsecutiveErrors < 2) {
                 return {
@@ -568,13 +696,13 @@ export const main = sdk.setupMain(async ({ effects }) =>
             }
           },
         },
-        requires: ['nimbus'],
+        requires: ['prepare-nimbus'],
       })
       .addHealthCheck('peer-ports', {
         ready: {
           display: i18n('Peer Network'),
           trigger: peerNetworkTrigger(effects),
-          fn: async () => {
+          fn: async (signal) => {
             const range = await sdk.host
               .getOwn(
                 effects,
@@ -637,7 +765,7 @@ export const main = sdk.setupMain(async ({ effects }) =>
             let advertised: ParsedMultiaddr | undefined
             try {
               const identity = asObject(
-                (await beaconApi('/eth/v1/node/identity')).data,
+                (await beaconApi('/eth/v1/node/identity', signal)).data,
               )
               if (Array.isArray(identity?.discovery_addresses)) {
                 advertised = identity.discovery_addresses
@@ -707,10 +835,10 @@ export const main = sdk.setupMain(async ({ effects }) =>
             loading: 10_000,
             failure: 10_000,
           }),
-          fn: async () => {
+          fn: async (signal) => {
             try {
               const peers = (
-                await beaconApi('/eth/v1/node/peers?state=connected')
+                await beaconApi('/eth/v1/node/peers?state=connected', signal)
               ).data
               if (!Array.isArray(peers)) throw new Error('Invalid peer list')
               peersConsecutiveErrors = 0
@@ -757,6 +885,8 @@ export const main = sdk.setupMain(async ({ effects }) =>
                 ),
               }
             } catch {
+              // A stopped check's result is discarded; it must not count as a failure.
+              if (signal.aborted) return { result: 'starting', message: null }
               peersConsecutiveErrors++
               if (peersConsecutiveErrors < 2) {
                 return {
@@ -775,5 +905,5 @@ export const main = sdk.setupMain(async ({ effects }) =>
         },
         requires: ['nimbus'],
       })
-  }),
-)
+  })
+})

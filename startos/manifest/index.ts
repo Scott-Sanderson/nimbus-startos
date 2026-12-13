@@ -17,7 +17,7 @@ export const manifest = setupManifest({
   volumes: ['config', 'chain'],
   images: {
     nimbus: {
-      source: { dockerTag: 'statusim/nimbus-eth2:multiarch-v26.11.2' },
+      source: { dockerTag: 'statusim/nimbus-eth2:multiarch-v26.12.0' },
       arch: ['x86_64', 'aarch64'],
       emulateMissing: false,
     },

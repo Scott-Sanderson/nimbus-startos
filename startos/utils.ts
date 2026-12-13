@@ -18,12 +18,8 @@ export const MAX_PEERS = 250
 
 export const quicPort = (consensusPort: number) => consensusPort + 1
 
-// Mainnet entries from https://eth-clients.github.io/checkpoint-sync-endpoints/ that serve both state and verification.
+// Mainnet entries from https://eth-clients.github.io/checkpoint-sync-endpoints/.
 export const CHECKPOINT_PROVIDERS = {
-  ethstaker: {
-    name: 'EthStaker (beaconstate.ethstaker.cc)',
-    url: 'https://beaconstate.ethstaker.cc',
-  },
   sigp: {
     name: 'Sigma Prime (mainnet.checkpoint.sigp.io)',
     url: 'https://mainnet.checkpoint.sigp.io',
@@ -44,9 +40,35 @@ export const CHECKPOINT_PROVIDERS = {
     name: 'Stakely (mainnet-checkpoint-sync.stakely.io)',
     url: 'https://mainnet-checkpoint-sync.stakely.io',
   },
+  ethstaker: {
+    name: 'EthStaker (beaconstate.ethstaker.cc)',
+    url: 'https://beaconstate.ethstaker.cc',
+  },
 } as const
 
 export type CheckpointProviderKey = keyof typeof CHECKPOINT_PROVIDERS
+
+export const DEFAULT_CHECKPOINT_PROVIDER: CheckpointProviderKey = 'sigp'
+
+// Temporarily unavailable: listed in Settings, greyed out. EthStaker accepts only TLS 1.3 with
+// the X25519MLKEM768 key exchange; Nimbus's TLS library stops at TLS 1.2. Remove a key when the
+// packaged Nimbus can connect to it again; add one when an endpoint stops accepting TLS 1.2.
+export const UNAVAILABLE_CHECKPOINT_PROVIDERS: readonly CheckpointProviderKey[] =
+  ['ethstaker']
+
+export const normalizeCheckpointUrl = (url: string) =>
+  url.trim().replace(/\/+$/, '')
+
+export function isUnreachableCheckpointUrl(url: string): boolean {
+  try {
+    const host = new URL(url.trim()).hostname
+    return UNAVAILABLE_CHECKPOINT_PROVIDERS.some(
+      (key) => new URL(CHECKPOINT_PROVIDERS[key].url).hostname === host,
+    )
+  } catch {
+    return false
+  }
+}
 
 export const CHECKPOINT_PROVIDER_VALUES = Object.fromEntries(
   Object.entries(CHECKPOINT_PROVIDERS).map(([k, v]) => [k, v.name]),
@@ -55,15 +77,19 @@ export const CHECKPOINT_PROVIDER_VALUES = Object.fromEntries(
 export function findCheckpointProviderKey(
   url: string,
 ): CheckpointProviderKey | null {
-  const normalized = url.trim().replace(/\/+$/, '')
+  const normalized = normalizeCheckpointUrl(url)
   for (const [key, provider] of Object.entries(CHECKPOINT_PROVIDERS)) {
-    if (provider.url === normalized) return key as CheckpointProviderKey
+    if (
+      provider.url === normalized &&
+      !UNAVAILABLE_CHECKPOINT_PROVIDERS.includes(key as CheckpointProviderKey)
+    )
+      return key as CheckpointProviderKey
   }
   return null
 }
 
 export function validateCheckpointUrl(raw: string): string {
-  const trimmed = raw.trim()
+  const trimmed = normalizeCheckpointUrl(raw)
   let parsed: URL
   try {
     parsed = new URL(trimmed)
@@ -78,7 +104,7 @@ export function validateCheckpointUrl(raw: string): string {
 export function validateBlockRoot(raw: string | null | undefined): string {
   const trimmed = raw?.trim() ?? ''
   if (!trimmed) return ''
-  if (!/^(0x)?[0-9a-fA-F]{64}$/.test(trimmed))
+  if (!/^(0x)?[0-9a-f]{64}$/i.test(trimmed))
     throw new Error('INVALID_BLOCK_ROOT')
   return `0x${trimmed.replace(/^0x/i, '').toLowerCase()}`
 }
@@ -161,8 +187,17 @@ export function formatDuration(seconds: number): string {
   return i18n('${seconds}s', { seconds: String(s) })
 }
 
+// Both count and cut by code point, so a cut never leaves half of a surrogate pair.
+export function truncate(text: string, width: number, ellipsis = ''): string {
+  const chars = Array.from(text)
+  return chars.length > width
+    ? chars.slice(0, width - ellipsis.length).join('') + ellipsis
+    : text
+}
+
 export function pad(text: string, width: number): string {
-  return text.length >= width ? text.slice(0, width) : text.padEnd(width)
+  const cut = truncate(text, width)
+  return cut + ' '.repeat(width - Array.from(cut).length)
 }
 
 export function asObject(value: unknown): Record<string, unknown> | null {
@@ -173,9 +208,11 @@ export function asObject(value: unknown): Record<string, unknown> | null {
 
 export async function beaconApi(
   path: string,
+  signal?: AbortSignal,
 ): Promise<{ data: unknown; version?: string }> {
+  const timeout = AbortSignal.timeout(8000)
   const response = await fetch(`http://127.0.0.1:${BEACON_API_PORT}${path}`, {
-    signal: AbortSignal.timeout(8000),
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   })
   if (!response.ok) throw new Error(`Beacon API HTTP ${response.status}`)
   const body = (await response.json()) as { data?: unknown; version?: string }
@@ -213,3 +250,8 @@ export class LineSplitter {
     return lines
   }
 }
+
+// StartOS mounts a network share `soft`: a few seconds without an answer from the file server
+// returns I/O errors to the database, and ownership cannot be set on it.
+export const supportsChainData = (volume: { kind: string }) =>
+  volume.kind !== 'network'

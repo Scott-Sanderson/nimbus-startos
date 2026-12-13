@@ -43,10 +43,10 @@ The package runs the unmodified upstream `statusim/nimbus-eth2` multi-architectu
 
 Subcontainers:
 
-- **`nimbus`** — runs the `prepare-nimbus` oneshot (creates `/chain/nimbus` and `/config/nimbus`, owned by `user`; refuses a symlinked `/chain/nimbus`), then the `checkpoint-sync` oneshot (`trustedNodeSync` from the configured checkpoint URL only when `/chain/nimbus/db` is absent; failed or interrupted downloads do not create the live database), and then the `nimbus` daemon, which gets 60 seconds to shut down cleanly.
+- **`nimbus`** — runs the `prepare-nimbus` oneshot (creates `/chain/nimbus` and `/config/nimbus`, owned by `user`; refuses a symlinked `/chain/nimbus`), then the `checkpoint-sync` oneshot (`trustedNodeSync` from the configured checkpoint URL only when `/chain/nimbus/db` is absent; failed or interrupted downloads do not create the live database, and a failed one is retried, no sooner than a minute later, until it succeeds or Settings change), and then the `nimbus` daemon, which gets 60 seconds to shut down cleanly.
 - **`reset-database`** — temporary, exists only while the Reset Consensus Database action deletes the database.
 
-Fixed flags: `--network=mainnet`, `--history=prune`, `--rest --rest-address=127.0.0.1 --rest-port=5052`, `--rest-statecache-size=3 --rest-statecache-ttl=60`, `--netkey-file=/config/nimbus/netkey --insecure-netkey-password`, `--enr-auto-update=true`. `--num-threads` is half the container's CPUs, clamped to 1–4. `--max-peers`, the peer ports, and the checkpoint flags come from Settings. At start the package looks up, once, an enabled public IPv4 on **Peer Network** whose gateway matches the outbound gateway and passes it as `--nat=extip:<ip>` (otherwise `--nat=none`); changing gateways later never restarts Nimbus, and `--enr-auto-update` moves the advertised address instead.
+Fixed flags: `--network=mainnet`, `--history=prune`, `--rest --rest-address=127.0.0.1 --rest-port=5052`, `--rest-statecache-size=3 --rest-statecache-ttl=60`, `--netkey-file=/config/nimbus/netkey --insecure-netkey-password`, `--enr-auto-update=true`. `--num-threads` is half the container's CPUs, clamped to 1–4. `--max-peers`, the peer ports, and the checkpoint flags come from Settings. At start the package looks up, once, an enabled public IPv4 on **Peer Network** whose gateway matches the outbound gateway and passes it as `--nat=extip:<ip>` (otherwise `--nat=none`); changing gateways later never restarts Nimbus, and `--enr-auto-update` moves the advertised address instead. The looked-up value, including `--nat=none` after a failed lookup, is kept until a setting or the Engine API address changes.
 
 ## Volume and Data Layout
 
@@ -64,7 +64,7 @@ Choosing different storage in Settings does not move existing data; Nimbus start
 
 The package owns one file model, `store.json` on the `config` volume; Nimbus itself reads no config file, so every Nimbus setting is a command-line flag rebuilt from `store.json` on each start.
 
-- **`store.json`** (JSON, `z.looseObject`): `storage`, `consensusPort`, `consensusPeers`, `checkpointUrl`, `trustedBlockRoot`, `fullySynced`. Seeded with defaults at init (`storage: null`, port 9000, 120 peers). Settings writes every field but `fullySynced`; Reset Consensus Database resets `fullySynced`; the Consensus Sync check sets `fullySynced: true` once, to send the sync-complete notification only one time. A hand edit to a field survives until one of those writers runs again, and takes effect on the next start; an invalid value is replaced by its default. The QUIC port is always `consensusPort + 1` and is not stored.
+- **`store.json`** (JSON, `z.looseObject`): `storage`, `consensusPort`, `consensusPeers`, `checkpointUrl`, `trustedBlockRoot`, `fullySynced`. Seeded with defaults at init (`storage: null`, port 9000, 120 peers). Settings writes every field, resetting `fullySynced` only when the storage selection changes; Reset Consensus Database and a restore from backup reset `fullySynced`; the Consensus Sync check sets `fullySynced: true` once, to send the sync-complete notification only one time. A hand edit to a field survives until one of those writers runs again, and takes effect on the next start; an invalid value is replaced by its default. The QUIC port is always `consensusPort + 1` and is not stored.
 - **`/config/nimbus/netkey`** is not a model: Nimbus generates it on first start and reuses it after.
 
 ## Dependencies
@@ -90,8 +90,8 @@ Nimbus exports one interface for peer traffic; its Beacon REST API listens on lo
 Nothing starts until storage is chosen: init seeds `store.json` and raises a critical task on **Settings**.
 
 1. Nethermind must be installed and running.
-2. In **Settings**, the user picks blockchain storage, an initial checkpoint source (a community endpoint is preselected; a custom URL or genesis are the alternatives), the peer port and the peer limit. Picking the StartOS data drive is refused when it has less than 150 GiB free, unless it was already the selected storage; a shared volume's free space cannot be checked.
-3. On the first start with an empty database and a checkpoint URL set, the `checkpoint-sync` oneshot initializes the database from it with `trustedNodeSync` (plus `--trusted-block-root` when given) before the daemon starts, and Nimbus reaches the chain head in minutes; from genesis it takes weeks.
+2. In **Settings**, the user picks blockchain storage, an initial checkpoint source (a community endpoint is preselected; a custom beacon API URL, optionally with a trusted block root, or genesis are the alternatives), the peer port and the peer limit. Picking the StartOS data drive is refused when it has less than 150 GiB free, unless it was already the selected storage; a shared volume's free space cannot be checked. Volumes are listed by name. A network shared volume, or one that is currently unavailable, is greyed out and cannot be newly selected: StartOS mounts a network share `soft`, so a few seconds without an answer from the file server return I/O errors to the database, and file ownership cannot be set on it. A network volume that is already the selected storage stays selectable, so other settings can still be saved; a selected volume that is unavailable also stays in the list, but a save is refused until it is available again. The EthStaker endpoint is listed greyed out: it accepts only TLS 1.3 with the X25519MLKEM768 key exchange, and Nimbus's TLS library stops at TLS 1.2. The same host is refused as a custom URL.
+3. On the first start with an empty database and a checkpoint URL set, the `checkpoint-sync` oneshot initializes the database from it with `trustedNodeSync` (plus `--trusted-block-root` when given) before the daemon starts, and Nimbus reaches the chain head in minutes; from genesis it takes weeks. A trusted block root makes Nimbus fetch light-client bootstrap data for that root from the same URL first; the community endpoints do not serve it, so the field is offered only with a custom URL.
 
 ## Actions
 
@@ -128,17 +128,17 @@ The package raises one task; it creates none on other services.
 
 ## Health Checks
 
-Five checks report on the node. **Engine API** can report a missing execution engine before Nimbus starts; the remaining checks after **Consensus API** wait for the daemon.
+Five checks report on the node. **Engine API** can report a missing execution engine before Nimbus starts, and **Consensus Sync** reports on the checkpoint download that precedes the daemon; the remaining checks after **Consensus API** wait for the daemon.
 
 - **Consensus API** (`nimbus`, daemon readiness, 120 s grace): `GET /eth/v1/node/version`. After the first success, one timeout is tolerated while port 5052 still listens. A failure after startup means Nimbus crashed or hung; read the logs.
 - **Engine API** (`execution-connection`): Nimbus's `el_offline` flag. Loading means Nethermind is starting, syncing its RPC, offline, or rejecting the JWT; check Nethermind's health first. Restarting Nimbus reloads `jwt.hex`.
-- **Consensus Sync** (`consensus-sync`): `/eth/v1/node/syncing` combined with Nimbus's `Slot start` log lines; reports forward-sync or backfill progress with rate and ETA, "at head, waiting for execution sync" while Nethermind catches up, and slot/epoch/finalized epoch when synced. Fails after two consecutive REST errors. Sends one notification the first time it reports synced.
+- **Consensus Sync** (`consensus-sync`): while the `checkpoint-sync` oneshot runs, its output: starting, with the endpoint and the amount downloaded as the message, or failure with the attempt count and Nimbus's first error line (`Unable to download checkpoint state` means the endpoint is unreachable or refused the connection, which is also what an endpoint that now requires TLS 1.3 produces, and the message says so; `LC bootstrap unavailable on server` means it cannot verify the trusted block root). A failure of the script's own steps (clearing or creating the staging directory, or moving the finished database into place) is reported as a storage failure and does not name the endpoint; a write error inside Nimbus's download is reported as a failed download. After that, `/eth/v1/node/syncing` combined with Nimbus's `Slot start` log lines; reports forward-sync or backfill progress with rate and ETA, "at head, waiting for execution sync" while Nethermind catches up, and slot/epoch/finalized epoch when synced. Once synced, a single reading that is at most two slots behind peers, or optimistic (the newest block not yet judged by the execution client), still reports synced: both happen for a moment after a late block, and only a second such reading 30 seconds later is reported. Fails after two consecutive REST errors. Sends one notification the first time it reports synced.
 - **Peer Network** (`peer-ports`): checks that the range's external port matches the configured one, that an enabled public IPv4's gateway matches the outbound gateway, and that the ENR advertises the matching IP and discovery port. It does not test external reachability. Failure means the external port was reassigned; set it back to the configured port on **Peer Network**. Loading means the gateways differ or Nimbus has not advertised the expected address and port yet. Success with "Outbound only" means no public IPv4 is enabled for inbound peers.
 - **Peers** (`peers`): connected peers against the configured limit, split inbound/outbound. Loading at 0 means discovery has not found peers yet or outbound traffic is blocked; below 10 is flagged as low. Fails after two consecutive REST errors.
 
 ## Backups and Restore
 
-Backups copy the `config` volume wholesale (`ofVolumes('config')`): `store.json` and the netkey, so a restored node keeps its Peer ID.
+Backups copy the `config` volume wholesale (`ofVolumes('config')`): `store.json` and the netkey, so a restored node keeps its Peer ID. A restore resets `fullySynced`, so the sync-complete notification is sent again when the restored node reaches the chain head.
 
 - The consensus database (`chain` volume or the shared volume) is not backed up; it is large and the `checkpoint-sync` oneshot rebuilds it in minutes. A restored install with a checkpoint URL set re-bootstraps on first start.
 - A shared volume is backed up, if at all, by StartOS separately. After restoring onto a new server, grant Nimbus read/write access to a volume and select it in **Settings**; the critical task asks for this.
@@ -151,7 +151,9 @@ Backups copy the `config` volume wholesale (`ofVolumes('config')`): `store.json`
 3. History is always pruned (`--history=prune`); archive mode is not available.
 4. No validator client: keys, slashing protection and fee recipients are out of scope.
 5. The Beacon REST API is not exposed to other services or the network.
-6. Without a public IPv4 enabled on Peer Network, Nimbus starts with `--nat=none` and may log `No public IP address found`. Outbound connections and discv5 discovery still work.
+6. A network shared volume cannot be newly selected for the consensus database.
+7. A checkpoint endpoint that accepts only TLS 1.3 cannot be used until Nimbus supports it. EthStaker is the one known to have made that change: it stays in Settings, greyed out as temporarily unavailable, and returns when the packaged Nimbus can connect to it. If another endpoint makes the same change, a checkpoint sync from it fails with `Unable to download checkpoint state` and another source has to be chosen; a node that is already synced is not affected, because the checkpoint source is used only for an empty database.
+8. Without a public IPv4 enabled on Peer Network, Nimbus starts with `--nat=none` and may log `No public IP address found`. Outbound connections and discv5 discovery still work.
 
 ---
 

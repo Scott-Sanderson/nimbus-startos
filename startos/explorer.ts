@@ -1,5 +1,5 @@
 import { readFile, rename, writeFile } from 'node:fs/promises'
-import { LineSplitter } from './utils'
+import { LineSplitter, truncate } from './utils'
 import { parseNimbusDurationMs } from './sync'
 
 const SESSION_STATS_PATH = '/tmp/nimbus-session-stats.json'
@@ -68,7 +68,7 @@ export function decodeGraffiti(raw: unknown): string {
     .replace(/\s+/g, ' ')
     .trim()
   if (!cleaned) return ''
-  return cleaned.length > 36 ? `${cleaned.slice(0, 35)}…` : cleaned
+  return truncate(cleaned, 36, '…')
 }
 
 export class BeaconSessionStatsTracker {
@@ -325,7 +325,7 @@ function normalizeOsArch(raw: string): string {
     return 'macos/amd64'
   if (/windows.*(?:x86_64|amd64|x64)|(?:x86_64|amd64|x64).*windows/i.test(s))
     return 'win/amd64'
-  return s.length > 16 ? `${s.slice(0, 15)}…` : s
+  return truncate(s, 16, '…')
 }
 
 // Agents look like `Lighthouse/v8.3.3-57c2abc/x86_64-linux` or `teku/teku/v25.10.0/linux-x86_64/corretto-java-21`.
@@ -346,13 +346,13 @@ export function parseConsensusClient(agent: unknown): ParsedConsensusClient {
   }
 
   const matched = KNOWN_CONSENSUS_CLIENTS.find(([re]) => re.test(full))
-  const family = matched ? matched[1] : parts[0].slice(0, 14)
+  const family = matched ? matched[1] : truncate(parts[0], 14)
 
   const verToken = parts.slice(1).find((p) => /^v?\d+\.\d+/.test(p))
   let version = '—'
   if (verToken) {
     const clean = /^v?(\d+\.\d+(?:\.\d+)?)/.exec(verToken)
-    version = clean ? `v${clean[1]}` : verToken.slice(0, 12)
+    version = clean ? `v${clean[1]}` : truncate(verToken, 12)
   }
 
   const osToken = parts
