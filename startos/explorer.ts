@@ -1,5 +1,5 @@
 import { readFile, rename, writeFile } from 'node:fs/promises'
-import { LineSplitter, truncate } from './utils'
+import { truncate } from './utils'
 import { parseNimbusDurationMs } from './sync'
 
 const SESSION_STATS_PATH = '/tmp/nimbus-session-stats.json'
@@ -72,7 +72,6 @@ export function decodeGraffiti(raw: unknown): string {
 }
 
 export class BeaconSessionStatsTracker {
-  private lines = new LineSplitter()
   private readonly startedAt = new Date().toISOString()
   private slotsObserved = 0
   private blocksVerified = 0
@@ -98,10 +97,6 @@ export class BeaconSessionStatsTracker {
   private lastPersistedAt = 0
   private persisting = false
 
-  feed(chunk: Buffer | string): void {
-    for (const line of this.lines.feed(chunk)) this.parseLine(line)
-  }
-
   private pushSlotLiveness(slot: number, proposed: boolean): void {
     const existing = this.recentSlots.find((s) => s.slot === slot)
     if (existing) {
@@ -118,7 +113,7 @@ export class BeaconSessionStatsTracker {
     }
   }
 
-  private parseLine(line: string): void {
+  feedLine(line: string): void {
     if (line.includes('Slot start')) {
       this.slotsObserved++
       return

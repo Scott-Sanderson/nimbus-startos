@@ -4,6 +4,7 @@ import { storeJson } from '../fileModels/store.json'
 import {
   NIMBUS_DATA_DIR,
   NIMBUS_DB_DIR,
+  assertCheckpointAvailable,
   chainMounts,
   storageReady,
 } from '../utils'
@@ -31,6 +32,8 @@ export const resetDatabase = sdk.Action.withoutInput(
           'Choose available storage with read/write access before resetting the database.',
         ),
       )
+
+    assertCheckpointAvailable(store.checkpointUrl)
 
     await sdk.SubContainer.withTemp(
       effects,

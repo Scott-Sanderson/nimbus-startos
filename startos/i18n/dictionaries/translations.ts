@@ -199,7 +199,7 @@ export default {
     '171':
       'Reintentando; si esto continúa, elija otra fuente de punto de control en Ajustes.',
     '172':
-      'Reintentando; si esto continúa, quite la raíz de bloque de confianza o elija otra fuente de punto de control en Ajustes.',
+      'Reintentando; si esto continúa, elija en Ajustes una API beacon personalizada que pueda verificar la raíz de bloque de confianza.',
     '173':
       '${name}: temporalmente no disponible hasta que Nimbus admita TLS 1.3',
     '174':
@@ -408,7 +408,7 @@ export default {
     '171':
       'Erneuter Versuch; falls dies anhält, wählen Sie in den Einstellungen eine andere Checkpoint-Quelle.',
     '172':
-      'Erneuter Versuch; falls dies anhält, entfernen Sie den vertrauenswürdigen Block-Root oder wählen Sie in den Einstellungen eine andere Checkpoint-Quelle.',
+      'Erneuter Versuch; falls dies anhält, wählen Sie in den Einstellungen eine eigene Beacon-API, die den vertrauenswürdigen Block-Root prüfen kann.',
     '173':
       '${name}: vorübergehend nicht verfügbar, bis Nimbus TLS 1.3 unterstützt',
     '174':
@@ -617,7 +617,7 @@ export default {
     '171':
       'Ponawianie; jeśli problem się powtarza, wybierz inne źródło punktu kontrolnego w Ustawieniach.',
     '172':
-      'Ponawianie; jeśli problem się powtarza, usuń zaufany skrót bloku lub wybierz inne źródło punktu kontrolnego w Ustawieniach.',
+      'Ponawianie; jeśli problem się powtarza, wybierz w Ustawieniach własne API beacon, które może zweryfikować zaufany skrót bloku.',
     '173':
       '${name}: tymczasowo niedostępny, dopóki Nimbus nie obsługuje TLS 1.3',
     '174':
@@ -828,7 +828,7 @@ export default {
     '171':
       'Nouvelle tentative ; si cela persiste, choisissez une autre source de point de contrôle dans les Paramètres.',
     '172':
-      'Nouvelle tentative ; si cela persiste, supprimez la racine de bloc de confiance ou choisissez une autre source de point de contrôle dans les Paramètres.',
+      'Nouvelle tentative ; si cela persiste, choisissez dans les Paramètres une API beacon personnalisée capable de vérifier la racine de bloc de confiance.',
     '173':
       '${name} : temporairement indisponible tant que Nimbus ne prend pas en charge TLS 1.3',
     '174':

@@ -20,7 +20,7 @@ You get a notification when Nimbus finishes its initial sync. Wait until both Ni
 
 ### Health checks
 
-- **Consensus Sync** shows the sync stage, progress and estimated time left, then the current slot once synced. If it reports that checkpoint sync failed, choose another endpoint under **Initial checkpoint sync** in **Settings**. "Waiting for execution sync" means Nimbus is at the chain head and Nethermind is still catching up.
+- **Consensus Sync** shows the sync stage, progress and estimated time left, then the current slot once synced. If checkpoint sync fails, follow the advice in the health check. "Waiting for execution sync" means Nimbus is at the chain head and Nethermind is still catching up.
 - **Engine API** shows whether Nimbus can reach Nethermind. If it stays waiting, check Nethermind first.
 - **Peer Network** checks your peer port and the advertised discovery address. **Peers** counts actual connections, including inbound peers.
 

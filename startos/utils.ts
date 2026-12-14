@@ -1,5 +1,6 @@
 import { statfs } from 'node:fs/promises'
 import { availableParallelism } from 'node:os'
+import { StringDecoder } from 'node:string_decoder'
 import { sdk } from './sdk'
 import { i18n } from './i18n'
 
@@ -59,15 +60,19 @@ export const UNAVAILABLE_CHECKPOINT_PROVIDERS: readonly CheckpointProviderKey[] 
 export const normalizeCheckpointUrl = (url: string) =>
   url.trim().replace(/\/+$/, '')
 
-export function isUnreachableCheckpointUrl(url: string): boolean {
-  try {
-    const host = new URL(url.trim()).hostname
-    return UNAVAILABLE_CHECKPOINT_PROVIDERS.some(
-      (key) => new URL(CHECKPOINT_PROVIDERS[key].url).hostname === host,
+export function assertCheckpointAvailable(url: string): void {
+  if (!URL.canParse(url)) return
+  const origin = new URL(url).origin
+  if (
+    UNAVAILABLE_CHECKPOINT_PROVIDERS.some(
+      (key) => new URL(CHECKPOINT_PROVIDERS[key].url).origin === origin,
     )
-  } catch {
-    return false
-  }
+  )
+    throw new Error(
+      i18n(
+        'Nimbus cannot connect to that endpoint until it supports TLS 1.3. Choose another one.',
+      ),
+    )
 }
 
 export const CHECKPOINT_PROVIDER_VALUES = Object.fromEntries(
@@ -89,7 +94,7 @@ export function findCheckpointProviderKey(
 }
 
 export function validateCheckpointUrl(raw: string): string {
-  const trimmed = normalizeCheckpointUrl(raw)
+  const trimmed = raw.trim()
   let parsed: URL
   try {
     parsed = new URL(trimmed)
@@ -238,11 +243,14 @@ export function publicIpv4s(
 
 const ANSI_RE = /\x1b\[[0-9;]*[a-zA-Z]/g
 
+// Each byte stream needs its own splitter.
 export class LineSplitter {
+  private readonly decoder = new StringDecoder('utf8')
   private partial = ''
 
   feed(chunk: string | Buffer): string[] {
-    const lines = (this.partial + chunk.toString())
+    const text = typeof chunk === 'string' ? chunk : this.decoder.write(chunk)
+    const lines = (this.partial + text)
       .replace(ANSI_RE, '')
       .split(/\r\n|\r|\n/)
     const tail = lines.pop() ?? ''

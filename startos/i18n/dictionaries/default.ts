@@ -171,7 +171,7 @@ const dict = {
   'Checkpoint sync: initializing the database from ${host} (${size} downloaded)': 169,
   'Checkpoint sync: connecting to ${host}': 170,
   'Retrying; if this continues, choose another checkpoint source in Settings.': 171,
-  'Retrying; if this continues, remove the trusted block root or choose another checkpoint source in Settings.': 172,
+  'Retrying; if this continues, choose a custom beacon API in Settings that can verify the trusted block root.': 172,
   '${name}: temporarily unavailable until Nimbus supports TLS 1.3': 173,
   'Nimbus cannot connect to that endpoint until it supports TLS 1.3. Choose another one.': 174,
   'Checkpoint sync could not write to the blockchain storage (attempt ${attempt}). Check that the volume is writable and has free space; retrying.': 175,

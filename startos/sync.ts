@@ -1,6 +1,8 @@
-import { LineSplitter, asObject, truncate } from './utils'
+import { asObject } from './utils'
 
-const MAX_REASON_CHARS = 200
+// Nimbus can round unfinished progress to 100%.
+const formatIncompletePercent = (percent: number) =>
+  Math.min(percent, 99.9).toFixed(1)
 
 export type SyncState =
   | 'synced'
@@ -50,35 +52,33 @@ export function consensusSlotProgress(value: unknown): {
     return null
   return {
     head,
-    percent: Math.min(99.9, (head / target) * 100).toFixed(1),
+    percent: formatIncompletePercent((head / target) * 100),
     remaining,
   }
 }
 
 const HEAD_LAG_SLOTS = 2
 
-/**
- * Nimbus reports `is_syncing` whenever a peer's head is a slot ahead of its own, and
- * `is_optimistic` until the execution client has judged the newest block. Both are true
- * for a moment in most slots, so one such reading right after a synced one is held as synced.
- */
+/** Holds a late-block reading only immediately after a verified synced sample. */
 export class SyncedHold {
   private lastSynced: number | null = null
 
   constructor(private readonly holdMs: number) {}
 
-  apply(state: SyncState, status: unknown, now = Date.now()): SyncState {
-    if (state === 'synced') {
-      this.lastSynced = now
-      return state
-    }
+  reset(): void {
+    this.lastSynced = null
+  }
+
+  apply(state: SyncState, status: unknown, now = performance.now()): SyncState {
+    const previous = this.lastSynced
+    this.lastSynced = state === 'synced' ? now : null
+    if (previous === null || now - previous > this.holdMs) return state
     const atHead =
       state === 'optimistic' ||
       (state === 'syncing' &&
         (consensusSlotProgress(status)?.remaining ?? Infinity) <=
           HEAD_LAG_SLOTS)
-    const age = this.lastSynced === null ? Infinity : now - this.lastSynced
-    return atHead && age >= 0 && age <= this.holdMs ? 'synced' : state
+    return atHead ? 'synced' : state
   }
 }
 
@@ -162,24 +162,18 @@ function parseProgressDetail(
   if (!match) return null
   return {
     eta: formatCompactEta(match[1]),
-    // Nimbus rounds to two decimals and logs 100.00% with slots still to go.
-    percent: Math.min(Number(match[2]), 99.9).toFixed(1),
+    percent: formatIncompletePercent(Number(match[2])),
     rate: Number(match[3]).toFixed(1),
   }
 }
 
 export class ConsensusLogTracker {
-  private lines = new LineSplitter()
   private latest: LogSyncSnapshot | null = null
   private updatedAt = 0
   private slot: number | null = null
   private epoch: number | null = null
   private finalizedEpoch: number | null = null
   private telemetryUpdatedAt = 0
-
-  feed(chunk: string | Buffer): void {
-    for (const line of this.lines.feed(chunk)) this.parseLine(line)
-  }
 
   current(now = Date.now()): LogSyncSnapshot | null {
     if (!this.latest || now - this.updatedAt > 120_000) return null
@@ -197,7 +191,7 @@ export class ConsensusLogTracker {
     }
   }
 
-  private parseLine(line: string): void {
+  feedLine(line: string): void {
     if (!line.includes('Slot start')) return
 
     const now = Date.now()
@@ -243,9 +237,8 @@ export class ConsensusLogTracker {
     const raw = (lightClient < 0 ? status : status.slice(0, lightClient))
       .replace(/ \[opt\]$/, '')
       .trim()
-    if (raw === 'synced') return { stage: 'synced' }
+    if (raw === 'synced' || raw === '[finished]') return { stage: 'synced' }
     if (raw === 'pending') return { stage: 'pending' }
-    if (raw === '[finished]') return null
     if (raw.startsWith('[') || raw.includes('[initializing]'))
       return raw.startsWith('backfill:')
         ? { stage: 'backfill-preparing' }
@@ -288,80 +281,4 @@ export function parseNimbusDurationMs(raw: string): number | null {
     else if (unit === 'ns') totalMs += n / 1_000_000
   }
   return matched ? totalMs : null
-}
-
-export const CHECKPOINT_STARTED = 'checkpoint-sync: started'
-export const CHECKPOINT_READY = 'checkpoint-sync: ready'
-export const CHECKPOINT_FAILED = 'checkpoint-sync: failed'
-// The storage could not be prepared or written; the checkpoint source is not at fault.
-export const CHECKPOINT_STORAGE_FAILED = 'checkpoint-sync: storage failed'
-
-export type CheckpointSyncSnapshot =
-  | { stage: 'idle' }
-  | { stage: 'running'; downloaded: string | null }
-  | {
-      stage: 'failed'
-      attempts: number
-      reason: string | null
-      storage: boolean
-    }
-  | { stage: 'ready' }
-
-export class CheckpointSyncTracker {
-  private lines = new LineSplitter()
-  private stage: CheckpointSyncSnapshot['stage'] = 'idle'
-  private attempts = 0
-  private downloaded: string | null = null
-  private reason: string | null = null
-  private attemptReason: string | null = null
-  private storage = false
-
-  feed(chunk: string | Buffer): void {
-    for (const line of this.lines.feed(chunk)) this.parseLine(line.trim())
-  }
-
-  // A retry that has not received data yet still reports the previous failure.
-  current(): CheckpointSyncSnapshot {
-    if (this.stage === 'idle' || this.stage === 'ready')
-      return { stage: this.stage }
-    if (this.stage === 'failed' || (this.attempts > 0 && !this.downloaded))
-      return {
-        stage: 'failed',
-        attempts: this.attempts,
-        reason: this.reason,
-        storage: this.storage,
-      }
-    return { stage: 'running', downloaded: this.downloaded }
-  }
-
-  // Nimbus leaves its progress line unterminated, so a marker can follow it on one line.
-  private parseLine(line: string): void {
-    if (line.endsWith(CHECKPOINT_STARTED)) {
-      this.stage = 'running'
-      this.downloaded = null
-      this.attemptReason = null
-    } else if (line.endsWith(CHECKPOINT_READY)) {
-      this.stage = 'ready'
-    } else if (line.endsWith(CHECKPOINT_STORAGE_FAILED)) {
-      this.reason = null
-      this.storage = true
-      this.stage = 'failed'
-      this.attempts++
-    } else if (line.endsWith(CHECKPOINT_FAILED)) {
-      this.reason = this.stage === 'running' ? this.attemptReason : null
-      this.storage = false
-      this.stage = 'failed'
-      this.attempts++
-    } else if (this.stage === 'running') {
-      const size = /^Downloaded (\d+(?:\.\d+)? ?[KMGT]?i?B)\b/.exec(line)
-      if (size) this.downloaded = size[1]
-      // The error can share a line with the unterminated progress text.
-      const error =
-        /(?:^|\s)(?:ERR|FAT) \d{4}-\d\d-\d\d \S+ (.+?)(?=\s{2,}|\s+[A-Za-z_][\w.]*=|$)/.exec(
-          line,
-        )
-      if (error && !this.attemptReason)
-        this.attemptReason = truncate(error[1], MAX_REASON_CHARS, '…')
-    }
-  }
 }

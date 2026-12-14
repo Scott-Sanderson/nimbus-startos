@@ -15,8 +15,8 @@ import {
   PEER_RANGE_HOST_ID,
   PREFERRED_RAM_BYTES,
   UNAVAILABLE_CHECKPOINT_PROVIDERS,
+  assertCheckpointAvailable,
   findCheckpointProviderKey,
-  isUnreachableCheckpointUrl,
   formatStorageSize,
   localDiskUsage,
   quicPort,
@@ -260,26 +260,14 @@ export const configure = sdk.Action.withInput(
     let checkpointUrl = ''
     let trustedBlockRoot = ''
     if (input.checkpointSync.selection === 'provider') {
-      const endpoint = input.checkpointSync.value.endpoint
-      if (UNAVAILABLE_CHECKPOINT_PROVIDERS.includes(endpoint))
-        throw new Error(
-          i18n(
-            'Nimbus cannot connect to that endpoint until it supports TLS 1.3. Choose another one.',
-          ),
-        )
-      checkpointUrl = CHECKPOINT_PROVIDERS[endpoint].url
+      checkpointUrl =
+        CHECKPOINT_PROVIDERS[input.checkpointSync.value.endpoint].url
     } else if (input.checkpointSync.selection === 'custom') {
       try {
         checkpointUrl = validateCheckpointUrl(input.checkpointSync.value.url)
       } catch {
         throw new Error(i18n('Enter a valid HTTP or HTTPS beacon API URL.'))
       }
-      if (isUnreachableCheckpointUrl(checkpointUrl))
-        throw new Error(
-          i18n(
-            'Nimbus cannot connect to that endpoint until it supports TLS 1.3. Choose another one.',
-          ),
-        )
       try {
         trustedBlockRoot = validateBlockRoot(
           input.checkpointSync.value.trustedBlockRoot,
@@ -293,19 +281,25 @@ export const configure = sdk.Action.withInput(
       }
     }
 
+    assertCheckpointAvailable(checkpointUrl)
+
     // The interface watcher cannot bind a new range over the old one.
     if (previous && previous.consensusPort !== consensusPort)
       await sdk.MultiHost.of(effects, PEER_RANGE_HOST_ID).retirePort(
         previous.consensusPort,
       )
 
-    await storeJson.merge(effects, {
+    await storeJson.update(effects, (current) => ({
+      ...current,
       storage: input.storage,
       consensusPort,
       consensusPeers: input.consensusPeers,
       checkpointUrl,
       trustedBlockRoot,
-      ...(previous?.storage !== input.storage ? { fullySynced: false } : {}),
-    })
+      fullySynced:
+        current !== null &&
+        current.storage === input.storage &&
+        current.fullySynced,
+    }))
   },
 )
