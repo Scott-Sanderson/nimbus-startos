@@ -250,9 +250,7 @@ export class LineSplitter {
 
   feed(chunk: string | Buffer): string[] {
     const text = typeof chunk === 'string' ? chunk : this.decoder.write(chunk)
-    const lines = (this.partial + text)
-      .replace(ANSI_RE, '')
-      .split(/\r\n|\r|\n/)
+    const lines = (this.partial + text).replace(ANSI_RE, '').split(/\r\n|\r|\n/)
     const tail = lines.pop() ?? ''
     this.partial = tail.length > 8192 ? tail.slice(-8192) : tail
     return lines

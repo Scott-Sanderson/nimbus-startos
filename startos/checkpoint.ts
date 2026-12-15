@@ -191,7 +191,9 @@ export class CheckpointSync {
     if (size) state.downloaded = size[1]
     // Errors can share Nimbus's unterminated progress line.
     const error =
-      /(?:^|\s)(?:ERR|FAT) \d{4}-\d\d-\d\d \S+ (.+?)(?=\s{2,}|\s+[A-Za-z_][\w.]*=|$)/.exec(line)
+      /(?:^|\s)(?:ERR|FAT) \d{4}-\d\d-\d\d \S+ (.+?)(?=\s{2,}|\s+[A-Za-z_][\w.]*=|$)/.exec(
+        line,
+      )
     if (error && !state.reason)
       state.reason = truncate(error[1], MAX_REASON_CHARS, '…')
   }
