@@ -257,6 +257,10 @@ export class LineSplitter {
   }
 }
 
+// Nimbus logs `topics=` and then the values, which can hold text a block proposer chose, so never
+// look for a message there. A line without topics is returned whole.
+export const logMessage = (line: string): string => line.split(' topics=', 1)[0]
+
 // StartOS mounts a network share `soft`: a few seconds without an answer from the file server
 // returns I/O errors to the database, and ownership cannot be set on it.
 export const supportsChainData = (volume: { kind: string }) =>

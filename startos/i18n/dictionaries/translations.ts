@@ -144,7 +144,6 @@ export default {
     '132': '**Día de la Beacon Chain**: ${day}',
     '133': '**Justificada**: ${epoch}',
     '134': '**Finalizada**: ${epoch}',
-    '135': '**Depósitos totales**: ${count}',
     '136': '**Progreso de la época**: ${bar} ${slot}/32',
     '137':
       '**Ranuras recientes (${count})**: ${strip} **${percent}%** (${proposed}/${count} propuestas)',
@@ -152,7 +151,7 @@ export default {
       '**Comité de sincronización**: **${latest}/512** (${percent}%) • promedio de la sesión **${avgPercent}%** (${avg}/512)',
     '139': '**Comité de sincronización**: **${latest}/512** (${percent}%)',
     '140': '**Último bloque**: ${count} blobs',
-    '141': '**Total de la sesión**: ${count} blobs verificados',
+    '141': '**Total de la sesión**: ${count} blobs',
     '142': '**Custodia PeerDAS**: ${count} grupos',
     '143':
       'Blobs (${count} ranuras): ${sparkline}  (${min} – ${max} blobs/bloque)',
@@ -161,7 +160,7 @@ export default {
     '145':
       '**Tiempo activo**: ${uptime} • **Ranuras observadas**: ${slots} • **Bloques verificados**: ${blocks} • **Ranuras perdidas**: ${missed}',
     '146':
-      '**Atestaciones procesadas**: ${attestations} • **Blobs verificados**: ${blobs}',
+      '**Atestaciones procesadas**: ${attestations} • **Blobs en bloques verificados**: ${blobs}',
     '147': 'firma BLS: promedio ${avg} ms (la más rápida ${min} ms)',
     '148':
       'verificación de estado: promedio ${avg} ms (la más rápida ${min} ms)',
@@ -354,7 +353,6 @@ export default {
     '132': '**Beacon-Chain-Tag**: ${day}',
     '133': '**Gerechtfertigt**: ${epoch}',
     '134': '**Finalisiert**: ${epoch}',
-    '135': '**Einzahlungen gesamt**: ${count}',
     '136': '**Epochenfortschritt**: ${bar} ${slot}/32',
     '137':
       '**Letzte Slots (${count})**: ${strip} **${percent}%** (${proposed}/${count} vorgeschlagen)',
@@ -362,7 +360,7 @@ export default {
       '**Sync-Komitee**: **${latest}/512** (${percent}%) • Sitzungsdurchschnitt **${avgPercent}%** (${avg}/512)',
     '139': '**Sync-Komitee**: **${latest}/512** (${percent}%)',
     '140': '**Neuester Block**: ${count} Blobs',
-    '141': '**Sitzung gesamt**: ${count} Blobs verifiziert',
+    '141': '**Sitzung gesamt**: ${count} Blobs',
     '142': '**PeerDAS-Verwahrung**: ${count} Gruppen',
     '143':
       'Blobs (${count} Slots): ${sparkline}  (${min} – ${max} Blobs/Block)',
@@ -371,7 +369,7 @@ export default {
     '145':
       '**Laufzeit**: ${uptime} • **Beobachtete Slots**: ${slots} • **Verifizierte Blöcke**: ${blocks} • **Verpasste Slots**: ${missed}',
     '146':
-      '**Verarbeitete Attestierungen**: ${attestations} • **Verifizierte Blobs**: ${blobs}',
+      '**Verarbeitete Attestierungen**: ${attestations} • **Blobs in verifizierten Blöcken**: ${blobs}',
     '147': 'BLS-Signatur im Schnitt ${avg} ms (schnellste ${min} ms)',
     '148': 'Zustandsverifizierung im Schnitt ${avg} ms (schnellste ${min} ms)',
     '149': '**Kryptografische Geschwindigkeit**: ${details}',
@@ -563,7 +561,6 @@ export default {
     '132': '**Dzień Beacon Chain**: ${day}',
     '133': '**Uzasadniona**: ${epoch}',
     '134': '**Sfinalizowana**: ${epoch}',
-    '135': '**Łączna liczba depozytów**: ${count}',
     '136': '**Postęp epoki**: ${bar} ${slot}/32',
     '137':
       '**Ostatnie sloty (${count})**: ${strip} **${percent}%** (${proposed}/${count} zaproponowanych)',
@@ -571,7 +568,7 @@ export default {
       '**Komitet synchronizacji**: **${latest}/512** (${percent}%) • średnia sesji **${avgPercent}%** (${avg}/512)',
     '139': '**Komitet synchronizacji**: **${latest}/512** (${percent}%)',
     '140': '**Najnowszy blok**: ${count} blobów',
-    '141': '**Łącznie w sesji**: ${count} zweryfikowanych blobów',
+    '141': '**Łącznie blobów w sesji**: ${count}',
     '142': '**Przechowywanie PeerDAS**: ${count} grup',
     '143':
       'Bloby (${count} slotów): ${sparkline}  (${min} – ${max} blobów/blok)',
@@ -580,7 +577,7 @@ export default {
     '145':
       '**Czas działania**: ${uptime} • **Zaobserwowane sloty**: ${slots} • **Zweryfikowane bloki**: ${blocks} • **Pominięte sloty**: ${missed}',
     '146':
-      '**Przetworzone atestacje**: ${attestations} • **Zweryfikowane bloby**: ${blobs}',
+      '**Przetworzone atestacje**: ${attestations} • **Bloby w zweryfikowanych blokach**: ${blobs}',
     '147': 'podpis BLS średnio ${avg} ms (najszybciej ${min} ms)',
     '148': 'weryfikacja stanu średnio ${avg} ms (najszybciej ${min} ms)',
     '149': '**Szybkość kryptograficzna**: ${details}',
@@ -772,7 +769,6 @@ export default {
     '132': '**Jour de la Beacon Chain** : ${day}',
     '133': '**Justifiée** : ${epoch}',
     '134': '**Finalisée** : ${epoch}',
-    '135': '**Dépôts totaux** : ${count}',
     '136': '**Progression de l’époque** : ${bar} ${slot}/32',
     '137':
       '**Slots récents (${count})** : ${strip} **${percent} %** (${proposed}/${count} proposés)',
@@ -780,7 +776,7 @@ export default {
       '**Comité de synchronisation** : **${latest}/512** (${percent} %) • moyenne de session **${avgPercent} %** (${avg}/512)',
     '139': '**Comité de synchronisation** : **${latest}/512** (${percent} %)',
     '140': '**Dernier bloc** : ${count} blobs',
-    '141': '**Total de la session** : ${count} blobs vérifiés',
+    '141': '**Total de la session** : ${count} blobs',
     '142': '**Garde PeerDAS** : ${count} groupes',
     '143':
       'Blobs (${count} slots) : ${sparkline}  (${min} – ${max} blobs/bloc)',
@@ -789,7 +785,7 @@ export default {
     '145':
       '**Disponibilité** : ${uptime} • **Slots observés** : ${slots} • **Blocs vérifiés** : ${blocks} • **Slots manqués** : ${missed}',
     '146':
-      '**Attestations traitées** : ${attestations} • **Blobs vérifiés** : ${blobs}',
+      '**Attestations traitées** : ${attestations} • **Blobs dans les blocs vérifiés** : ${blobs}',
     '147': 'signature BLS en moyenne ${avg} ms (la plus rapide ${min} ms)',
     '148':
       'vérification d’état en moyenne ${avg} ms (la plus rapide ${min} ms)',

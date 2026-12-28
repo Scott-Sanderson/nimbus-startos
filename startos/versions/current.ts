@@ -1,86 +1,54 @@
 import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
-import { storeJson } from '../fileModels/store.json'
-import { normalizeCheckpointUrl } from '../utils'
 
-const OLD_PRESET_URL = 'https://beaconstate.ethstaker.cc'
-const REPLACEMENT_PRESET_URL = 'https://mainnet.checkpoint.sigp.io'
 const UPSTREAM_NOTES =
-  'https://github.com/status-im/nimbus-eth2/releases/tag/v26.12.0'
+  'https://github.com/status-im/nimbus-eth2/releases/tag/v26.12.1'
 
 export const current = VersionInfo.of({
-  version: '26.12.0:0',
+  version: '26.12.1:0',
   releaseNotes: {
-    en_US: `- Updates Nimbus to 26.12.0, which includes sync fixes.
-- Fixed: a new install, or Reset Consensus Database, could sit at "Starting" indefinitely because Nimbus cannot connect to the EthStaker checkpoint endpoint. Sigma Prime is now the preselected endpoint and replaces the saved EthStaker preset if no trusted block root is set. EthStaker stays in the list, greyed out, until Nimbus supports the TLS 1.3 connection it requires.
-- Consensus Sync now shows checkpoint download progress, and says why a checkpoint sync failed instead of showing "Starting".
-- Trusted block root moved to the custom beacon API option. If you saved a root with a community endpoint, keep the root and choose a custom API that can verify it before rebuilding the database.
-- Consensus Sync shows the sync rate and time remaining while Nimbus catches up ahead of the execution client.
-- The sync-complete notification is sent again after you move the database to different storage or restore from a backup.
-- Fixed: on a synced node, Consensus Sync could show forward sync or "waiting for execution" for a few seconds when a block arrived late.
-- Network shared volumes can no longer be chosen for blockchain storage. A node that already uses one keeps running; move it to a local disk when you can.
+    en_US: `- Updates Nimbus to 26.12.1. Install it before 7 January 2027 at 06:27 UTC: the Nimbus team says a node needs it to keep participating in Mainnet once Ethereum temporarily disables attester slashings (EIP-8560).
+- Nimbus now schedules the Glamsterdam network upgrade on Mainnet, for 26 January 2027 at 14:40 UTC. Nethermind needs an update of its own before then; version 2.3.0 does not schedule it.
+- Fixed: Nimbus never removed blob data that expired while it was stopped. Data left behind before this update stays on disk until you run Reset Consensus Database.
+- Beacon Pulse keeps showing the fork and the latest block’s blob count after Glamsterdam.
+- Fixed: validator graffiti could change figures in Beacon Pulse and Consensus Sync. Beacon Pulse also cut graffiti off at a comma or closing parenthesis and showed backslashes before quotes.
+- Removed: total deposits in Beacon Pulse. Ethereum stopped updating the figure it came from, so it was out of date, or 0 for some blocks.
 
-[Nimbus 26.12.0 release notes](${UPSTREAM_NOTES})`,
-    es_ES: `- Actualiza Nimbus a 26.12.0, que incluye correcciones de sincronización.
-- Corregido: una instalación nueva, o Restablecer base de datos de consenso, podía quedarse en «Iniciando» indefinidamente porque Nimbus no puede conectarse al punto de control de EthStaker. Sigma Prime es ahora el punto preseleccionado y sustituye a la opción guardada de EthStaker si no se configuró una raíz de bloque de confianza. EthStaker sigue en la lista, deshabilitado, hasta que Nimbus admita la conexión TLS 1.3 que exige.
-- Sincronización de consenso muestra ahora el progreso de la descarga del punto de control e indica por qué falló, en lugar de mostrar «Iniciando».
-- La raíz de bloque de confianza pasa a la opción de API beacon personalizada. Si guardó una con un punto comunitario, conserve la raíz y elija una API personalizada que pueda verificarla antes de reconstruir la base de datos.
-- Sincronización de consenso muestra la velocidad y el tiempo restante mientras Nimbus se pone al día por delante del cliente de ejecución.
-- La notificación de sincronización completa vuelve a enviarse tras mover la base de datos a otro almacenamiento o restaurar una copia de seguridad.
-- Corregido: en un nodo sincronizado, Sincronización de consenso podía mostrar durante unos segundos la sincronización hacia adelante o «esperando ejecución» cuando un bloque llegaba tarde.
-- Los volúmenes compartidos de red ya no pueden elegirse para almacenar la cadena. Un nodo que ya usa uno sigue funcionando; trasládelo a un disco local cuando pueda.
+[Nimbus 26.12.1 release notes](${UPSTREAM_NOTES})`,
+    es_ES: `- Actualiza Nimbus a 26.12.1. Instale esta versión antes del 7 de enero de 2027 a las 06:27 UTC: según el equipo de Nimbus, un nodo la necesita para seguir participando en Mainnet cuando Ethereum desactive temporalmente los attester slashings (EIP-8560).
+- Nimbus programa ahora la actualización de red Glamsterdam en Mainnet para el 26 de enero de 2027 a las 14:40 UTC. Nethermind necesita su propia actualización antes de esa fecha; la versión 2.3.0 no la programa.
+- Corregido: Nimbus nunca eliminaba los datos de blobs que caducaban mientras estaba detenido. Los datos que quedaron antes de esta actualización permanecen en el disco hasta que ejecute Restablecer base de datos de consenso.
+- Pulso Beacon sigue mostrando la bifurcación y el número de blobs del último bloque después de Glamsterdam.
+- Corregido: el graffiti de los validadores podía alterar cifras en Pulso Beacon y en Sincronización de consenso. Además, Pulso Beacon cortaba el graffiti en una coma o un paréntesis de cierre y mostraba barras invertidas delante de las comillas.
+- Eliminados: los depósitos totales en Pulso Beacon. Ethereum dejó de actualizar el dato del que procedían, así que la cifra estaba desactualizada o era 0 en algunos bloques.
 
-[Notas de la versión de Nimbus 26.12.0](${UPSTREAM_NOTES})`,
-    de_DE: `- Aktualisiert Nimbus auf 26.12.0 mit Korrekturen an der Synchronisierung.
-- Behoben: Eine Neuinstallation oder „Konsensdatenbank zurücksetzen“ konnte dauerhaft bei „Wird gestartet“ stehen bleiben, weil Nimbus keine Verbindung zum Checkpoint-Endpunkt von EthStaker herstellen kann. Sigma Prime ist jetzt vorausgewählt und ersetzt die gespeicherte EthStaker-Voreinstellung, sofern kein vertrauenswürdiger Block-Root gesetzt ist. EthStaker bleibt ausgegraut in der Liste, bis Nimbus die dafür nötige TLS-1.3-Verbindung unterstützt.
-- „Konsenssynchronisierung“ zeigt jetzt den Fortschritt des Checkpoint-Downloads und nennt den Grund eines Fehlschlags, statt „Wird gestartet“ anzuzeigen.
-- Der vertrauenswürdige Block-Root gehört jetzt zur Option „Eigene Beacon-API-URL“. Wenn Sie ihn zusammen mit einem Community-Endpunkt gespeichert haben, behalten Sie ihn bei und wählen Sie vor dem Neuaufbau der Datenbank eine eigene API, die ihn prüfen kann.
-- „Konsenssynchronisierung“ zeigt Rate und Restzeit, während Nimbus dem Ausführungsclient vorauseilt.
-- Die Benachrichtigung über die abgeschlossene Synchronisierung wird erneut gesendet, nachdem die Datenbank auf einen anderen Speicher verlegt oder ein Backup wiederhergestellt wurde.
-- Behoben: Auf einem synchronisierten Knoten konnte „Konsenssynchronisierung“ einige Sekunden lang die Vorwärtssynchronisierung oder „warten auf Ausführung“ anzeigen, wenn ein Block verspätet eintraf.
-- Netzwerk-Volumes können nicht mehr als Blockchain-Speicher gewählt werden. Ein Knoten, der bereits eines nutzt, läuft weiter; verlegen Sie ihn bei Gelegenheit auf ein lokales Laufwerk.
+[Notas de la versión de Nimbus 26.12.1](${UPSTREAM_NOTES})`,
+    de_DE: `- Aktualisiert Nimbus auf 26.12.1. Installieren Sie diese Version vor dem 7. Januar 2027, 06:27 UTC: Laut dem Nimbus-Team braucht ein Node sie, um weiter am Mainnet teilzunehmen, sobald Ethereum Attester-Slashings vorübergehend deaktiviert (EIP-8560).
+- Nimbus plant jetzt das Netzwerk-Upgrade Glamsterdam im Mainnet für den 26. Januar 2027 um 14:40 UTC ein. Nethermind benötigt vorher ein eigenes Update; Version 2.3.0 plant es nicht ein.
+- Behoben: Nimbus entfernte Blob-Daten nie, die abliefen, während es gestoppt war. Daten, die vor diesem Update liegen geblieben sind, bleiben auf dem Datenträger, bis Sie „Konsensdatenbank zurücksetzen“ ausführen.
+- „Beacon-Puls“ zeigt den Fork und die Blob-Anzahl des neuesten Blocks auch nach Glamsterdam an.
+- Behoben: Validator-Graffiti konnte Zahlen in „Beacon-Puls“ und „Konsenssynchronisierung“ verändern. Außerdem schnitt „Beacon-Puls“ Graffiti an einem Komma oder einer schließenden runden Klammer ab und zeigte Backslashes vor Anführungszeichen.
+- Entfernt: „Einzahlungen gesamt“ in „Beacon-Puls“. Ethereum aktualisiert den zugrunde liegenden Wert nicht mehr; die Zahl war daher veraltet oder bei manchen Blöcken 0.
 
-[Versionshinweise zu Nimbus 26.12.0](${UPSTREAM_NOTES})`,
-    pl_PL: `- Aktualizuje Nimbus do wersji 26.12.0, która zawiera poprawki synchronizacji.
-- Naprawiono: nowa instalacja lub „Zresetuj bazę danych konsensusu” mogły bez końca pozostawać w stanie „Uruchamianie”, ponieważ Nimbus nie może połączyć się z punktem kontrolnym EthStaker. Sigma Prime jest teraz punktem domyślnym i zastępuje zapisaną opcję EthStaker, jeśli nie ustawiono zaufanego skrótu bloku. EthStaker pozostaje na liście jako nieaktywny, dopóki Nimbus nie obsłuży wymaganego połączenia TLS 1.3.
-- „Synchronizacja konsensusu” pokazuje teraz postęp pobierania punktu kontrolnego i podaje przyczynę niepowodzenia zamiast „Uruchamianie”.
-- Zaufany skrót bloku przeniesiono do opcji własnego API beacon. Jeśli zapisano go razem z punktem społecznościowym, zachowaj skrót i przed odbudową bazy danych wybierz własne API, które go zweryfikuje.
-- „Synchronizacja konsensusu” pokazuje tempo i pozostały czas, gdy Nimbus wyprzedza klienta wykonawczego.
-- Powiadomienie o zakończeniu synchronizacji jest wysyłane ponownie po przeniesieniu bazy danych na inny magazyn lub przywróceniu kopii zapasowej.
-- Naprawiono: na zsynchronizowanym węźle „Synchronizacja konsensusu” mogła przez kilka sekund pokazywać synchronizację w przód lub „oczekiwanie na wykonanie”, gdy blok dotarł z opóźnieniem.
-- Sieciowych woluminów współdzielonych nie można już wybrać jako magazynu łańcucha. Węzeł, który już z takiego korzysta, działa dalej; przenieś go na dysk lokalny, gdy będzie to możliwe.
+[Versionshinweise zu Nimbus 26.12.1](${UPSTREAM_NOTES})`,
+    pl_PL: `- Aktualizuje Nimbus do wersji 26.12.1. Zainstaluj ją przed 7 stycznia 2027 r., godz. 06:27 UTC: według zespołu Nimbus węzeł potrzebuje jej, aby nadal uczestniczyć w sieci Mainnet, gdy Ethereum tymczasowo wyłączy attester slashings (EIP-8560).
+- Nimbus ma teraz zaplanowaną aktualizację sieci Glamsterdam w sieci Mainnet na 26 stycznia 2027 r. o 14:40 UTC. Nethermind wymaga przed tym terminem własnej aktualizacji; wersja 2.3.0 jej nie planuje.
+- Naprawiono: Nimbus nigdy nie usuwał danych blobów, które wygasły, gdy był zatrzymany. Dane pozostawione przed tą aktualizacją pozostają na dysku, dopóki nie uruchomisz akcji „Zresetuj bazę danych konsensusu”.
+- „Puls Beacon” nadal pokazuje fork i liczbę blobów najnowszego bloku po Glamsterdam.
+- Naprawiono: graffiti walidatorów mogło zmieniać liczby w „Puls Beacon” i „Synchronizacja konsensusu”. Ponadto „Puls Beacon” ucinał graffiti na przecinku lub zamykającym nawiasie okrągłym i pokazywał ukośniki odwrotne przed cudzysłowami.
+- Usunięto: łączną liczbę depozytów w „Puls Beacon”. Ethereum przestało aktualizować wartość, z której pochodziła, więc liczba była nieaktualna albo dla niektórych bloków wynosiła 0.
 
-[Informacje o wydaniu Nimbus 26.12.0](${UPSTREAM_NOTES})`,
-    fr_FR: `- Met à jour Nimbus vers la version 26.12.0, qui inclut des correctifs de synchronisation.
-- Corrigé : une nouvelle installation, ou « Réinitialiser la base de données de consensus », pouvait rester indéfiniment sur « Démarrage » car Nimbus ne peut pas se connecter au point de contrôle EthStaker. Sigma Prime est désormais présélectionné et remplace le préréglage EthStaker enregistré si aucune racine de bloc de confiance n’est configurée. EthStaker reste dans la liste, grisé, jusqu’à ce que Nimbus prenne en charge la connexion TLS 1.3 qu’il exige.
-- « Synchronisation du consensus » affiche désormais la progression du téléchargement du point de contrôle et indique la raison d’un échec au lieu d’afficher « Démarrage ».
-- La racine de bloc de confiance passe à l’option d’API beacon personnalisée. Si vous en aviez enregistré une avec un point communautaire, conservez la racine et choisissez une API personnalisée capable de la vérifier avant de reconstruire la base de données.
-- « Synchronisation du consensus » affiche le débit et le temps restant pendant que Nimbus prend de l’avance sur le client d’exécution.
-- La notification de fin de synchronisation est de nouveau envoyée après le déplacement de la base de données vers un autre stockage ou la restauration d’une sauvegarde.
-- Corrigé : sur un nœud synchronisé, « Synchronisation du consensus » pouvait afficher pendant quelques secondes la synchronisation avant ou « en attente d’exécution » lorsqu’un bloc arrivait en retard.
-- Les volumes partagés réseau ne peuvent plus être choisis pour le stockage de la chaîne. Un nœud qui en utilise déjà un continue de fonctionner ; déplacez-le vers un disque local dès que possible.
+[Informacje o wydaniu Nimbus 26.12.1](${UPSTREAM_NOTES})`,
+    fr_FR: `- Met à jour Nimbus vers la version 26.12.1. Installez-la avant le 7 janvier 2027 à 06 h 27 UTC : selon l’équipe de Nimbus, un nœud en a besoin pour continuer à participer au Mainnet lorsque Ethereum désactivera temporairement les attester slashings (EIP-8560).
+- Nimbus programme désormais la mise à niveau réseau Glamsterdam sur le Mainnet pour le 26 janvier 2027 à 14 h 40 UTC. Nethermind a besoin de sa propre mise à jour avant cette date ; la version 2.3.0 ne la programme pas.
+- Corrigé : Nimbus ne supprimait jamais les données de blobs qui expiraient pendant son arrêt. Les données restées avant cette mise à jour demeurent sur le disque jusqu’à ce que vous exécutiez « Réinitialiser la base de données de consensus ».
+- « Pouls Beacon » continue d’afficher le fork et le nombre de blobs du dernier bloc après Glamsterdam.
+- Corrigé : le graffiti des validateurs pouvait modifier des chiffres dans « Pouls Beacon » et « Synchronisation du consensus ». De plus, « Pouls Beacon » coupait le graffiti à une virgule ou à une parenthèse fermante et affichait des barres obliques inverses devant les guillemets.
+- Supprimé : les dépôts totaux dans « Pouls Beacon ». Ethereum a cessé de mettre à jour la valeur dont ils provenaient ; le chiffre était donc périmé, ou égal à 0 pour certains blocs.
 
-[Notes de version de Nimbus 26.12.0](${UPSTREAM_NOTES})`,
+[Notes de version de Nimbus 26.12.1](${UPSTREAM_NOTES})`,
   },
   migrations: {
-    up: async ({ effects }) => {
-      // An unreadable store is rebuilt by init, after this runs.
-      const saved = await storeJson
-        .read(({ checkpointUrl, trustedBlockRoot }) => ({
-          checkpointUrl,
-          trustedBlockRoot,
-        }))
-        .once()
-        .catch(() => null)
-      // The automatic replacement does not change a pinned checkpoint source.
-      if (
-        saved &&
-        !saved.trustedBlockRoot &&
-        normalizeCheckpointUrl(saved.checkpointUrl) === OLD_PRESET_URL
-      )
-        await storeJson.merge(effects, {
-          checkpointUrl: REPLACEMENT_PRESET_URL,
-        })
-    },
+    up: async () => {},
     down: IMPOSSIBLE,
   },
 })

@@ -1,5 +1,5 @@
 import { readFile, rename, writeFile } from 'node:fs/promises'
-import { truncate } from './utils'
+import { logMessage, truncate } from './utils'
 import { parseNimbusDurationMs } from './sync'
 
 const SESSION_STATS_PATH = '/tmp/nimbus-session-stats.json'
@@ -51,7 +51,11 @@ export type BeaconSessionStats = {
   recentBlocks: RecentResolvedBlock[]
 }
 
-// Nimbus logs graffiti as plain UTF-8 or 0x hex; the Beacon API always returns 32-byte 0x hex.
+// The proposer chooses the graffiti, which can imitate other fields. The match runs to the last
+// `proposer_slashings_len`, the real one.
+const LOGGED_GRAFFITI_RE = /\bgraffiti:\s*(.*)(?=, proposer_slashings_len:)/
+
+// Nimbus logs graffiti as printable ASCII or 0x hex; the Beacon API always returns 32-byte 0x hex.
 export function decodeGraffiti(raw: unknown): string {
   if (typeof raw !== 'string') return ''
   const trimmed = raw.trim()
@@ -114,12 +118,13 @@ export class BeaconSessionStatsTracker {
   }
 
   feedLine(line: string): void {
-    if (line.includes('Slot start')) {
+    const message = logMessage(line)
+    if (message.includes('Slot start')) {
       this.slotsObserved++
       return
     }
 
-    if (line.includes('Slot end')) {
+    if (message.includes('Slot end')) {
       const slotM = /\bslot=(\d+)/.exec(line)
       const headM = /\bhead=[0-9a-f]+:(\d+)/i.exec(line)
       if (slotM && headM) {
@@ -138,9 +143,11 @@ export class BeaconSessionStatsTracker {
       return
     }
 
-    if (!line.includes('Block resolved')) return
+    if (!message.includes('Block resolved')) return
 
-    const slotM = /\bslot:\s*(\d+)/.exec(line)
+    const graffiti = LOGGED_GRAFFITI_RE.exec(line)?.[1] ?? ''
+    const fields = line.replace(LOGGED_GRAFFITI_RE, '')
+    const slotM = /\bslot:\s*(\d+)/.exec(fields)
     if (!slotM) return
     const slot = Number(slotM[1])
     if (!Number.isSafeInteger(slot) || slot <= 0) return
@@ -148,17 +155,16 @@ export class BeaconSessionStatsTracker {
     this.blocksVerified++
     this.pushSlotLiveness(slot, true)
 
-    const proposerM = /\bproposer_index:\s*(\d+)/.exec(line)
-    const blockNumM = /\bblock_number:\s*(\d+)/.exec(line)
-    const attM = /\battestations_len:\s*(\d+)/.exec(line)
-    const blobsM = /\bblob_kzg_commitments_len:\s*(\d+)/.exec(line)
-    const syncM = /\bsync_committee_participants:\s*(\d+)/.exec(line)
-    const propSlashM = /\bproposer_slashings_len:\s*(\d+)/.exec(line)
-    const attSlashM = /\battester_slashings_len:\s*(\d+)/.exec(line)
-    const exitsM = /\bvoluntary_exits_len:\s*(\d+)/.exec(line)
-    const graffitiM = /\bgraffiti:\s*([^,)]*)/.exec(line)
-    const sigDurM = /\bsigVerifyDur=([0-9a-zA-Z.]+)/.exec(line)
-    const stateDurM = /\bstateVerifyDur=([0-9a-zA-Z.]+)/.exec(line)
+    const proposerM = /\bproposer_index:\s*(\d+)/.exec(fields)
+    const blockNumM = /\bblock_number:\s*(\d+)/.exec(fields)
+    const attM = /\battestations_len:\s*(\d+)/.exec(fields)
+    const blobsM = /\bblob_kzg_commitments_len:\s*(\d+)/.exec(fields)
+    const syncM = /\bsync_committee_participants:\s*(\d+)/.exec(fields)
+    const propSlashM = /\bproposer_slashings_len:\s*(\d+)/.exec(fields)
+    const attSlashM = /\battester_slashings_len:\s*(\d+)/.exec(fields)
+    const exitsM = /\bvoluntary_exits_len:\s*(\d+)/.exec(fields)
+    const sigDurM = /\bsigVerifyDur=([0-9a-zA-Z.]+)/.exec(fields)
+    const stateDurM = /\bstateVerifyDur=([0-9a-zA-Z.]+)/.exec(fields)
 
     const attestations = attM ? Number(attM[1]) : 0
     const blobs = blobsM ? Number(blobsM[1]) : 0
@@ -209,7 +215,8 @@ export class BeaconSessionStatsTracker {
       slot,
       blockNumber: blockNumM ? Number(blockNumM[1]) : null,
       proposerIndex: proposerM ? Number(proposerM[1]) : null,
-      graffiti: decodeGraffiti(graffitiM?.[1] ?? ''),
+      // The log escapes quotes and backslashes.
+      graffiti: decodeGraffiti(graffiti.replace(/\\(["\\])/g, '$1')),
       blobs: Number.isFinite(blobs) ? blobs : 0,
       attestations: Number.isFinite(attestations) ? attestations : 0,
       syncParticipants,

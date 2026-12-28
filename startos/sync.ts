@@ -1,4 +1,4 @@
-import { asObject } from './utils'
+import { asObject, logMessage } from './utils'
 
 // Nimbus can round unfinished progress to 100%.
 const formatIncompletePercent = (percent: number) =>
@@ -192,7 +192,7 @@ export class ConsensusLogTracker {
   }
 
   feedLine(line: string): void {
-    if (!line.includes('Slot start')) return
+    if (!logMessage(line).includes('Slot start')) return
 
     const now = Date.now()
     const slotMatch = /\bslot=(\d+)/.exec(line)

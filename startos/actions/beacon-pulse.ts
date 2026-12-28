@@ -51,7 +51,8 @@ export const beaconPulse = sdk.Action.withoutInput(
           () => null,
         ),
         beaconApi('/eth/v1/beacon/genesis').catch(() => null),
-        beaconApi('/eth/v1/beacon/blinded_blocks/head').catch(() => null),
+        // Nimbus answers 404 for a blinded block from Gloas on.
+        beaconApi('/eth/v2/beacon/blocks/head').catch(() => null),
         beaconApi('/eth/v1/node/version').catch(() => null),
         beaconApi('/eth/v1/node/identity').catch(() => null),
         beaconApi('/eth/v1/beacon/pool/voluntary_exits').catch(() => null),
@@ -110,14 +111,15 @@ export const beaconPulse = sdk.Action.withoutInput(
       : null
     const headMsg = asObject(asObject(headBlockRes?.data)?.message)
     const headBody = asObject(headMsg?.body)
-    const depositCountRaw = asObject(headBody?.eth1_data)?.deposit_count
-    const depositCount =
-      typeof depositCountRaw === 'string' && /^\d+$/.test(depositCountRaw)
-        ? Number(depositCountRaw)
-        : null
     const headGraffiti = decodeGraffiti(headBody?.graffiti)
-    const headBlobs = Array.isArray(headBody?.blob_kzg_commitments)
-      ? headBody.blob_kzg_commitments.length
+    // Gloas moved the commitments from the block body into the execution payload bid.
+    const headBid = asObject(
+      asObject(headBody?.signed_execution_payload_bid)?.message,
+    )
+    const headCommitments =
+      headBody?.blob_kzg_commitments ?? headBid?.blob_kzg_commitments
+    const headBlobs = Array.isArray(headCommitments)
+      ? headCommitments.length
       : null
 
     const identityObj = asObject(identityRes?.data)
@@ -177,12 +179,6 @@ export const beaconPulse = sdk.Action.withoutInput(
       checkpointBits.push(
         i18n('**Finalized**: ${epoch}', {
           epoch: finalizedEpoch.toLocaleString('en-US'),
-        }),
-      )
-    if (depositCount !== null)
-      checkpointBits.push(
-        i18n('**Total deposits**: ${count}', {
-          count: depositCount.toLocaleString('en-US'),
         }),
       )
 
@@ -247,7 +243,7 @@ export const beaconPulse = sdk.Action.withoutInput(
       )
     if (session && session.blocksVerified > 0)
       blobBits.push(
-        i18n('**Session total**: ${count} blobs verified', {
+        i18n('**Session total**: ${count} blobs', {
           count: session.blobsVerified.toLocaleString('en-US'),
         }),
       )
@@ -349,7 +345,7 @@ export const beaconPulse = sdk.Action.withoutInput(
           },
         )}`,
         `- ${i18n(
-          '**Attestations processed**: ${attestations} • **Blobs verified**: ${blobs}',
+          '**Attestations processed**: ${attestations} • **Blobs in verified blocks**: ${blobs}',
           {
             attestations: session.attestationsProcessed.toLocaleString('en-US'),
             blobs: session.blobsVerified.toLocaleString('en-US'),
