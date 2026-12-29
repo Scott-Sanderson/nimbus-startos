@@ -113,10 +113,10 @@ All four actions are user-facing; there are no hidden actions.
   - Cost: about a second. Repeat safety: read-only.
   - Outputs: a summary, a copyable peer table (`nimbus-peers.txt`), the ENR and the Peer ID.
 - **Beacon Pulse** (`beacon-pulse`, group Explorer; only while running)
-  - When: to see finality, epoch progress, recent slot liveness, sync committee participation, blobs, validator graffiti, slashings and exits, and this node's verification timings.
+  - When: to see finality, epoch progress, recent slot liveness, sync committee participation, blob commitments, validator graffiti, slashings and exits, and this node's verification timings.
   - Changes: nothing; reads the local REST API and `/tmp/nimbus-session-stats.json`, which the package writes from Nimbus's log output and which resets when the service restarts. Makes no external requests.
   - Cost: under a second. Repeat safety: read-only.
-  - Outputs: a summary, a copyable recent-blocks table (`nimbus-pulse.txt`) and the client identity. The table shows “—” as the execution block of every block from Glamsterdam (Gloas) on, because Nimbus logs their execution block number as 0. Blob counts are the blob commitments in each block; from Glamsterdam on, Nimbus verifies a block without waiting for the payload and blobs that belong to it.
+  - Outputs: a summary, a copyable recent-blocks table (`nimbus-pulse.txt`) and the client identity. The table shows “—” as the execution block of every block from Glamsterdam (Gloas) on, because Nimbus logs their execution block number as 0. The table's Blobs column counts the blob commitments in each block; from Glamsterdam on, that count does not imply Nimbus received the corresponding payload or blobs.
 
 ## Tasks
 

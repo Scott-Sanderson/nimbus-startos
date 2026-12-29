@@ -38,4 +38,4 @@ Nimbus works with outbound connections only, but helps the network more when pee
 - **Settings** — change storage, the checkpoint source used for an empty database, the peer port, or the peer limit. Nimbus restarts when something changes.
 - **Reset Consensus Database** — delete the consensus database so the next start downloads a recent finalized state from the checkpoint source in **Settings**, to recover from a corrupted database or to replace a slow sync from genesis. Run it while Nimbus is stopped, then start Nimbus; the download takes a few minutes on that start.
 - **Connected Peers** — your connected peers, client diversity, inbound and outbound counts, and your node's ENR and Peer ID.
-- **Beacon Pulse** — live finality, epoch progress, sync committee participation, blobs, validator graffiti, and how quickly your node verifies blocks.
+- **Beacon Pulse** — live finality, epoch progress, sync committee participation, blob commitments, validator graffiti, and how quickly your node verifies blocks.

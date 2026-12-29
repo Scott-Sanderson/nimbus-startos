@@ -118,7 +118,7 @@ export const beaconPulse = sdk.Action.withoutInput(
     )
     const headCommitments =
       headBody?.blob_kzg_commitments ?? headBid?.blob_kzg_commitments
-    const headBlobs = Array.isArray(headCommitments)
+    const headBlobCommitmentCount = Array.isArray(headCommitments)
       ? headCommitments.length
       : null
 
@@ -237,13 +237,15 @@ export const beaconPulse = sdk.Action.withoutInput(
     const recentBlocks = session?.recentBlocks ?? []
     const blobSeries = [...recentBlocks].reverse().map((b) => b.blobs)
     const blobBits: string[] = []
-    if (headBlobs !== null)
+    if (headBlobCommitmentCount !== null)
       blobBits.push(
-        i18n('**Latest block**: ${count} blobs', { count: String(headBlobs) }),
+        i18n('**Latest block**: ${count} blob commitments', {
+          count: String(headBlobCommitmentCount),
+        }),
       )
     if (session && session.blocksVerified > 0)
       blobBits.push(
-        i18n('**Session total**: ${count} blobs', {
+        i18n('**Session total**: ${count} blob commitments', {
           count: session.blobsVerified.toLocaleString('en-US'),
         }),
       )
@@ -258,7 +260,7 @@ export const beaconPulse = sdk.Action.withoutInput(
         md.push(
           '```',
           i18n(
-            'Blobs (${count} slots): ${sparkline}  (${min} – ${max} blobs/block)',
+            'Blob commitments (${count} slots): ${sparkline}  (${min} – ${max} per block)',
             {
               count: String(blobSeries.length),
               sparkline: renderSparkline(blobSeries),
@@ -345,7 +347,7 @@ export const beaconPulse = sdk.Action.withoutInput(
           },
         )}`,
         `- ${i18n(
-          '**Attestations processed**: ${attestations} • **Blobs in verified blocks**: ${blobs}',
+          '**Attestations processed**: ${attestations} • **Blob commitments in verified blocks**: ${blobs}',
           {
             attestations: session.attestationsProcessed.toLocaleString('en-US'),
             blobs: session.blobsVerified.toLocaleString('en-US'),
@@ -428,7 +430,7 @@ export const beaconPulse = sdk.Action.withoutInput(
           count: String(recentBlocks.length),
         }),
         description: i18n(
-          'Slot, execution block, proposer index, blobs, sync committee participation, BLS/state verification timing, and validator graffiti.',
+          'Slot, execution block, proposer index, blob commitments, sync committee participation, BLS/state verification timing, and validator graffiti.',
         ),
         value: tableLines.join('\n'),
         copyable: true,

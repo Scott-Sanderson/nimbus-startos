@@ -150,17 +150,17 @@ export default {
     '138':
       '**Comité de sincronización**: **${latest}/512** (${percent}%) • promedio de la sesión **${avgPercent}%** (${avg}/512)',
     '139': '**Comité de sincronización**: **${latest}/512** (${percent}%)',
-    '140': '**Último bloque**: ${count} blobs',
-    '141': '**Total de la sesión**: ${count} blobs',
+    '140': '**Último bloque**: ${count} compromisos de blobs',
+    '141': '**Total de la sesión**: ${count} compromisos de blobs',
     '142': '**Custodia PeerDAS**: ${count} grupos',
     '143':
-      'Blobs (${count} ranuras): ${sparkline}  (${min} – ${max} blobs/bloque)',
+      'Compromisos de blobs (${count} ranuras): ${sparkline}  (${min} – ${max} por bloque)',
     '144':
       '**Slashings**: ${slashings} observados en esta sesión (${poolSlashings} en el pool de gossip) • **Salidas voluntarias**: ${exits} en esta sesión (${poolExits} en el pool)',
     '145':
       '**Tiempo activo**: ${uptime} • **Ranuras observadas**: ${slots} • **Bloques verificados**: ${blocks} • **Ranuras perdidas**: ${missed}',
     '146':
-      '**Atestaciones procesadas**: ${attestations} • **Blobs en bloques verificados**: ${blobs}',
+      '**Atestaciones procesadas**: ${attestations} • **Compromisos de blobs en bloques verificados**: ${blobs}',
     '147': 'firma BLS: promedio ${avg} ms (la más rápida ${min} ms)',
     '148':
       'verificación de estado: promedio ${avg} ms (la más rápida ${min} ms)',
@@ -172,7 +172,7 @@ export default {
     '154': 'Firma/Estado',
     '155': 'Graffiti',
     '156':
-      'Ranura, bloque de ejecución, índice del proponente, blobs, participación del comité de sincronización, tiempos de verificación BLS/estado y graffiti del validador.',
+      'Ranura, bloque de ejecución, índice del proponente, compromisos de blobs, participación del comité de sincronización, tiempos de verificación BLS/estado y graffiti del validador.',
     '157': 'Bifurcación: ${fork}',
     '158':
       'Esto elimina la base de datos de consenso de Nimbus (/chain/nimbus/db). Se conservan su ID de par y los Ajustes. En el próximo inicio, Nimbus descarga un estado finalizado reciente desde la fuente de punto de control de Ajustes, o se sincroniza desde génesis si no hay ninguna.',
@@ -359,17 +359,17 @@ export default {
     '138':
       '**Sync-Komitee**: **${latest}/512** (${percent}%) • Sitzungsdurchschnitt **${avgPercent}%** (${avg}/512)',
     '139': '**Sync-Komitee**: **${latest}/512** (${percent}%)',
-    '140': '**Neuester Block**: ${count} Blobs',
-    '141': '**Sitzung gesamt**: ${count} Blobs',
+    '140': '**Neuester Block**: ${count} Blob-Commitments',
+    '141': '**Sitzung gesamt**: ${count} Blob-Commitments',
     '142': '**PeerDAS-Verwahrung**: ${count} Gruppen',
     '143':
-      'Blobs (${count} Slots): ${sparkline}  (${min} – ${max} Blobs/Block)',
+      'Blob-Commitments (${count} Slots): ${sparkline}  (${min} – ${max} je Block)',
     '144':
       '**Slashings**: ${slashings} in dieser Sitzung beobachtet (${poolSlashings} im Gossip-Pool) • **Freiwillige Austritte**: ${exits} in dieser Sitzung (${poolExits} im Pool)',
     '145':
       '**Laufzeit**: ${uptime} • **Beobachtete Slots**: ${slots} • **Verifizierte Blöcke**: ${blocks} • **Verpasste Slots**: ${missed}',
     '146':
-      '**Verarbeitete Attestierungen**: ${attestations} • **Blobs in verifizierten Blöcken**: ${blobs}',
+      '**Verarbeitete Attestierungen**: ${attestations} • **Blob-Commitments in verifizierten Blöcken**: ${blobs}',
     '147': 'BLS-Signatur im Schnitt ${avg} ms (schnellste ${min} ms)',
     '148': 'Zustandsverifizierung im Schnitt ${avg} ms (schnellste ${min} ms)',
     '149': '**Kryptografische Geschwindigkeit**: ${details}',
@@ -380,7 +380,7 @@ export default {
     '154': 'Sig./Zustand',
     '155': 'Graffiti',
     '156':
-      'Slot, Ausführungsblock, Proposer-Index, Blobs, Beteiligung des Sync-Komitees, BLS-/Zustandsverifizierungszeiten und Validator-Graffiti.',
+      'Slot, Ausführungsblock, Proposer-Index, Blob-Commitments, Beteiligung des Sync-Komitees, BLS-/Zustandsverifizierungszeiten und Validator-Graffiti.',
     '157': 'Fork: ${fork}',
     '158':
       'Dadurch wird die Nimbus-Konsensdatenbank (/chain/nimbus/db) gelöscht. Ihre Peer-ID und die Einstellungen bleiben erhalten. Beim nächsten Start lädt Nimbus einen aktuellen finalisierten Zustand aus der Checkpoint-Quelle in den Einstellungen herunter oder synchronisiert ab Genesis, wenn keine festgelegt ist.',
@@ -567,17 +567,17 @@ export default {
     '138':
       '**Komitet synchronizacji**: **${latest}/512** (${percent}%) • średnia sesji **${avgPercent}%** (${avg}/512)',
     '139': '**Komitet synchronizacji**: **${latest}/512** (${percent}%)',
-    '140': '**Najnowszy blok**: ${count} blobów',
-    '141': '**Łącznie blobów w sesji**: ${count}',
+    '140': '**Najnowszy blok**: ${count} zobowiązań blobów',
+    '141': '**Łącznie zobowiązań blobów w sesji**: ${count}',
     '142': '**Przechowywanie PeerDAS**: ${count} grup',
     '143':
-      'Bloby (${count} slotów): ${sparkline}  (${min} – ${max} blobów/blok)',
+      'Zobowiązania blobów (${count} slotów): ${sparkline}  (${min} – ${max} na blok)',
     '144':
       '**Slashingi**: ${slashings} zaobserwowanych w tej sesji (${poolSlashings} w puli gossip) • **Dobrowolne wyjścia**: ${exits} w tej sesji (${poolExits} w puli)',
     '145':
       '**Czas działania**: ${uptime} • **Zaobserwowane sloty**: ${slots} • **Zweryfikowane bloki**: ${blocks} • **Pominięte sloty**: ${missed}',
     '146':
-      '**Przetworzone atestacje**: ${attestations} • **Bloby w zweryfikowanych blokach**: ${blobs}',
+      '**Przetworzone atestacje**: ${attestations} • **Zobowiązania blobów w zweryfikowanych blokach**: ${blobs}',
     '147': 'podpis BLS średnio ${avg} ms (najszybciej ${min} ms)',
     '148': 'weryfikacja stanu średnio ${avg} ms (najszybciej ${min} ms)',
     '149': '**Szybkość kryptograficzna**: ${details}',
@@ -588,7 +588,7 @@ export default {
     '154': 'Podpis/Stan',
     '155': 'Graffiti',
     '156':
-      'Slot, blok wykonawczy, indeks proponenta, bloby, udział komitetu synchronizacji, czasy weryfikacji BLS/stanu i graffiti walidatora.',
+      'Slot, blok wykonawczy, indeks proponenta, zobowiązania blobów, udział komitetu synchronizacji, czasy weryfikacji BLS/stanu i graffiti walidatora.',
     '157': 'Fork: ${fork}',
     '158':
       'To usuwa bazę danych konsensusu Nimbus (/chain/nimbus/db). Twój identyfikator peera i Ustawienia zostają zachowane. Przy następnym uruchomieniu Nimbus pobierze niedawny sfinalizowany stan ze źródła punktu kontrolnego w Ustawieniach albo zsynchronizuje się od genezy, jeśli żadne nie jest ustawione.',
@@ -775,17 +775,17 @@ export default {
     '138':
       '**Comité de synchronisation** : **${latest}/512** (${percent} %) • moyenne de session **${avgPercent} %** (${avg}/512)',
     '139': '**Comité de synchronisation** : **${latest}/512** (${percent} %)',
-    '140': '**Dernier bloc** : ${count} blobs',
-    '141': '**Total de la session** : ${count} blobs',
+    '140': '**Dernier bloc** : ${count} engagements de blobs',
+    '141': '**Total de la session** : ${count} engagements de blobs',
     '142': '**Garde PeerDAS** : ${count} groupes',
     '143':
-      'Blobs (${count} slots) : ${sparkline}  (${min} – ${max} blobs/bloc)',
+      'Engagements de blobs (${count} slots) : ${sparkline}  (${min} – ${max} par bloc)',
     '144':
       '**Slashings** : ${slashings} observés pendant cette session (${poolSlashings} dans le pool gossip) • **Sorties volontaires** : ${exits} pendant cette session (${poolExits} dans le pool)',
     '145':
       '**Disponibilité** : ${uptime} • **Slots observés** : ${slots} • **Blocs vérifiés** : ${blocks} • **Slots manqués** : ${missed}',
     '146':
-      '**Attestations traitées** : ${attestations} • **Blobs dans les blocs vérifiés** : ${blobs}',
+      '**Attestations traitées** : ${attestations} • **Engagements de blobs dans les blocs vérifiés** : ${blobs}',
     '147': 'signature BLS en moyenne ${avg} ms (la plus rapide ${min} ms)',
     '148':
       'vérification d’état en moyenne ${avg} ms (la plus rapide ${min} ms)',
@@ -797,7 +797,7 @@ export default {
     '154': 'Sig./État',
     '155': 'Graffiti',
     '156':
-      'Slot, bloc d’exécution, index du proposant, blobs, participation du comité de synchronisation, temps de vérification BLS/état et graffiti du validateur.',
+      'Slot, bloc d’exécution, index du proposant, engagements de blobs, participation du comité de synchronisation, temps de vérification BLS/état et graffiti du validateur.',
     '157': 'Fork : ${fork}',
     '158':
       'Cela supprime la base de données de consensus de Nimbus (/chain/nimbus/db). Votre Peer ID et vos Paramètres sont conservés. Au prochain démarrage, Nimbus télécharge un état finalisé récent depuis la source de point de contrôle des Paramètres, ou se synchronise depuis la genèse si aucune n’est définie.',

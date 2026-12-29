@@ -31,6 +31,7 @@ export type BeaconSessionStats = {
   slotsObserved: number
   blocksVerified: number
   missedSlots: number
+  /** Counts commitments even when the blobs never arrive. */
   blobsVerified: number
   attestationsProcessed: number
   proposerSlashings: number
@@ -55,13 +56,14 @@ export type BeaconSessionStats = {
 // `proposer_slashings_len`, the real one.
 const LOGGED_GRAFFITI_RE = /\bgraffiti:\s*(.*)(?=, proposer_slashings_len:)/
 
-// Nimbus logs graffiti as printable ASCII or 0x hex; the Beacon API always returns 32-byte 0x hex.
+// Nimbus logs graffiti as printable ASCII, or as 0x hex of all 32 bytes; the Beacon API always
+// returns the hex form. Shorter text that looks like hex is the graffiti itself, not an encoding.
 export function decodeGraffiti(raw: unknown): string {
   if (typeof raw !== 'string') return ''
   const trimmed = raw.trim()
   if (!trimmed) return ''
   let text = trimmed
-  if (/^0x[0-9a-f]+$/i.test(trimmed) && trimmed.length % 2 === 0) {
+  if (/^0x[0-9a-f]{64}$/i.test(trimmed)) {
     const bytes = Buffer.from(trimmed.slice(2), 'hex')
     let end = bytes.length
     while (end > 0 && bytes[end - 1] === 0) end--
